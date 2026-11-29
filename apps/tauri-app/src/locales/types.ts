@@ -562,6 +562,7 @@ export interface Schema {
   }
   workbench: {
     tabs: {
+      unsavedChanges: string
       closeConfirmTitle: string
       closeConfirmContent: string
       closeConfirmAction: string
@@ -653,14 +654,6 @@ export interface Schema {
       adv1: string
       adv2: string
       adv3: string
-    }
-    statusbar: {
-      gitBranch: string
-      drcErrors: string
-      unopenedTab: string
-      noFile: string
-      currentFile: string
-      unsavedChanges: string
     }
   }
 }

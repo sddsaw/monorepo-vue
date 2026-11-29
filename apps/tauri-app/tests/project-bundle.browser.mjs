@@ -92,7 +92,9 @@ async function main() {
     await page.locator('.pin-table-editor:visible').getByText('A0', { exact: true }).waitFor()
     await page.screenshot({ path: '/tmp/prx-bundle-pinmap.png' })
 
-    for (const label of ['SITEASSEMBLY(1)', 'MIO16(2)', 'MVS1A(4)', 'FILLER(0)']) {
+    await tree.getByText('SITEASSEMBLY(1)', { exact: true }).first().click()
+    await page.locator('.ate-inspector h1').filter({ hasText: 'SITEASSEMBLY(1)' }).waitFor()
+    for (const label of ['MIO16(2)', 'MVS1A(4)', 'FILLER(0)']) {
       await tree.getByText(label, { exact: true }).first().click()
       await page.locator('.hardware-view h2').filter({ hasText: label }).waitFor()
     }

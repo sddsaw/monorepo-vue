@@ -23,6 +23,7 @@ defineOptions({
 })
 
 const props = defineProps<{
+  revision?: number
   data?: Record<string, any>
   dataPath?: (string | number)[]
 }>()
@@ -42,6 +43,7 @@ function updateField(field: string, value: any) {
 /** 强制施加模式切换 (FVMI 加压测流 / FIMV 加流测压) */
 const currentMode = computed({
   get: () => {
+    void props.revision
     return item.value.forceType === 'Current' ? 'FIMV' : 'FVMI'
   },
   set: (val: 'FVMI' | 'FIMV') => {

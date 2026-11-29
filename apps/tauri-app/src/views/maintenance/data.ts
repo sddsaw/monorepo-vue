@@ -1,0 +1,158 @@
+import type { LogEntry, MaintenanceNode } from './types'
+
+export function createInitialBoardTree(): MaintenanceNode[] {
+  return [
+    {
+      id: 'mio6',
+      name: 'MIO6',
+      slot: 'Slot 01',
+      kind: 'board',
+      status: 'Not OK',
+      reading: '—',
+      date: '5/23/2026 8:07:48 AM',
+      nextDate: '—',
+      expanded: true,
+      children: [
+        {
+          id: 'mio6-cal1',
+          name: 'Cal1',
+          kind: 'group',
+          status: 'OK',
+          reading: '—',
+          date: '10/9/2026 10:15:20 AM',
+          nextDate: '4/9/2027',
+          expanded: true,
+          children: [
+            {
+              id: 'mio6-cal1-sub1',
+              name: 'SubModule 1',
+              kind: 'submodule',
+              status: 'OK',
+              reading: '1.20 V',
+              date: '10/9/2026 10:15:20 AM',
+              nextDate: '4/9/2027',
+              checked: true,
+            },
+            {
+              id: 'mio6-cal1-sub2',
+              name: 'SubModule 2',
+              kind: 'submodule',
+              status: 'OK',
+              reading: '1.20 V',
+              date: '10/9/2026 10:15:20 AM',
+              nextDate: '4/9/2027',
+              checked: true,
+            },
+          ],
+        },
+        {
+          id: 'mio6-cal2',
+          name: 'Cal2',
+          kind: 'instance',
+          status: 'Not OK',
+          reading: '0.82 V',
+          date: '10/9/2026 10:15:22 AM',
+          nextDate: 'Immediate',
+          checked: true,
+        },
+        {
+          id: 'mio6-cal3',
+          name: 'Cal3',
+          kind: 'instance',
+          status: 'NT',
+          reading: '50.4 °C',
+          date: '5/23/2026 8:07:48 AM',
+          nextDate: '—',
+          checked: false,
+        },
+      ],
+    },
+    {
+      id: 'mvs1a',
+      name: 'MVS1A',
+      slot: 'Slot 02',
+      kind: 'board',
+      status: 'OK',
+      reading: '—',
+      date: '10/9/2026 10:18:15 AM',
+      nextDate: '—',
+      expanded: true,
+      children: [
+        {
+          id: 'mvs1a-cal1',
+          name: 'Cal1',
+          kind: 'group',
+          status: 'OK',
+          reading: '—',
+          date: '10/9/2026 10:18:12 AM',
+          nextDate: '4/9/2027',
+          expanded: true,
+          children: [
+            {
+              id: 'mvs1a-cal1-sub1',
+              name: 'SubModule 1',
+              kind: 'submodule',
+              status: 'OK',
+              reading: '1.20 V',
+              date: '10/9/2026 10:18:10 AM',
+              nextDate: '4/9/2027',
+              checked: true,
+            },
+            {
+              id: 'mvs1a-cal1-sub2',
+              name: 'SubModule 2',
+              kind: 'submodule',
+              status: 'OK',
+              reading: '1.21 V',
+              date: '10/9/2026 10:18:12 AM',
+              nextDate: '4/9/2027',
+              checked: false,
+            },
+          ],
+        },
+        {
+          id: 'mvs1a-cal2',
+          name: 'Cal2',
+          kind: 'instance',
+          status: 'OK',
+          reading: '1.21 V',
+          date: '10/9/2026 10:18:12 AM',
+          nextDate: '4/9/2027',
+          checked: false,
+        },
+        {
+          id: 'mvs1a-cal3',
+          name: 'Cal3',
+          kind: 'instance',
+          status: 'OK',
+          reading: '1.19 V',
+          date: '10/9/2026 10:18:15 AM',
+          nextDate: '4/9/2027',
+          checked: false,
+        },
+      ],
+    },
+  ]
+}
+
+export function createInitialLogs(): LogEntry[] {
+  return [
+    { id: 1, timestamp: '10:15:18', level: 'info', message: 'Initializing Proxima hardware maintenance runner (generic_tp.so)...' },
+    { id: 2, timestamp: '10:15:19', level: 'info', message: 'Scanning PCIe / PXIe chassis backplane: detected MIO6 [Slot 01], MVS1A [Slot 02].' },
+    { id: 3, timestamp: '10:15:20', level: 'info', message: 'Validating data for sub-module MIO6.Cal1.SubModule 1... 1.20 V [OK]' },
+    { id: 4, timestamp: '10:15:20', level: 'info', message: 'Validating data for sub-module MIO6.Cal1.SubModule 2... 1.20 V [OK]' },
+    { id: 5, timestamp: '10:15:22', level: 'warn', message: '[WARNING] MIO6.Cal2 parameter at 0.82 V out of spec margin. The status is Not OK / Failed.' },
+    { id: 6, timestamp: '10:15:22', level: 'info', message: 'Validating data for test instance MIO6.Cal3... Pending (NT)' },
+    { id: 7, timestamp: '10:18:10', level: 'info', message: 'Validating data for sub-module MVS1A.Cal1.SubModule 1... 1.20 V [OK]' },
+    { id: 8, timestamp: '10:18:12', level: 'info', message: 'Validating data for sub-module MVS1A.Cal1.SubModule 2... 1.21 V [OK]' },
+    { id: 9, timestamp: '10:18:12', level: 'info', message: 'Validating data for test instance MVS1A.Cal2... 1.21 V [OK]' },
+    { id: 10, timestamp: '10:18:15', level: 'info', message: 'Validating data for test instance MVS1A.Cal3... 1.19 V [OK]' },
+    { id: 11, timestamp: '10:18:15', level: 'success', message: 'Calibration Completed. [Ready]' },
+  ]
+}
+
+export const COVERAGE_OPTIONS = [
+  { label: 'Full', value: 'Full' },
+  { label: 'Quick Diagnostic', value: 'Quick Diagnostic' },
+  { label: 'Calibration Only', value: 'Calibration Only' },
+]

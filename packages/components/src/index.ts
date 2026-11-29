@@ -27,7 +27,6 @@ const FileUpload = defineAsyncComponent(() => import('./business/FileUpload/inde
 const SchemaForm = defineAsyncComponent(() => import('./basic/SchemaForm/index.vue'))
 const TableColumnSetting = defineAsyncComponent(() => import('./business/TableColumnSetting/index.vue'))
 const TableHeaderOperation = defineAsyncComponent(() => import('./business/TableHeaderOperation/index.vue'))
-const RichEditor = defineAsyncComponent(() => import('./basic/RichEditor/index.vue'))
 
 export {
   AppProvider,
@@ -45,7 +44,6 @@ export {
   MenuToggler,
   PinToggler,
   ReloadButton,
-  RichEditor,
   SchemaForm,
   SoybeanAvatar,
   SvgIcon,

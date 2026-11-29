@@ -5,9 +5,9 @@ import ElegantVueRouter from '@elegant-router/vue/vite'
 export function setupElegantRouter(options?: ElegantRouterOptions) {
   return ElegantVueRouter({
     layouts: {
-      base: 'src/layouts/base-layout/index.vue',
-      blank: 'src/layouts/blank-layout/index.vue',
+      app: 'src/layouts/index.vue',
     },
+    defaultLayout: 'app',
     routePathTransformer: options?.routePathTransformer,
     onRouteMetaGen: options?.onRouteMetaGen,
   }) as PluginOption

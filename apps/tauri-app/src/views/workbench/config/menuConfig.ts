@@ -32,24 +32,6 @@ export function getMenus(): WindowTitleBarMenu[] {
       ],
     },
     {
-      key: 'edit',
-      label: $t('workbench.menu.edit'),
-      children: [
-        {
-          key: 'undo',
-          label: $t('workbench.menu.undo'),
-          icon: 'ri:arrow-go-back-line',
-          shortcut: 'Ctrl+Z',
-        },
-        {
-          key: 'redo',
-          label: $t('workbench.menu.redo'),
-          icon: 'ri:arrow-go-forward-line',
-          shortcut: 'Ctrl+Y',
-        },
-      ],
-    },
-    {
       key: 'view',
       label: $t('workbench.menu.view'),
       children: [
@@ -137,18 +119,6 @@ export function getMenus(): WindowTitleBarMenu[] {
           key: 'channel-map',
           label: $t('workbench.menu.channelMap'),
           icon: 'ri:node-tree',
-        },
-      ],
-    },
-    {
-      key: 'settings',
-      label: $t('workbench.controls.settings'),
-      children: [
-        {
-          key: 'preferences',
-          label: $t('workbench.menu.preferences'),
-          icon: 'codicon:settings-gear',
-          shortcut: 'Ctrl+,',
         },
       ],
     },

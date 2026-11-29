@@ -6,4 +6,5 @@ export enum SetupStoreId {
   Tab = 'tab-store',
   Tp = 'tp-store',
   WorkbenchLayout = 'workbench-layout-store',
+  WorkbenchTabState = 'workbench-tab-state-store',
 }

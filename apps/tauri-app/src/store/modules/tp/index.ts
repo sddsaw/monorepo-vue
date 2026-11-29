@@ -20,8 +20,26 @@ export interface WbTabItem {
   dataPath: (string | number)[]
   isDirty?: boolean
   pinned?: boolean
-  /** 独立网页面板，不绑定工程 JSON。 */
-  iframeSrc?: string
+}
+
+export interface FieldChange {
+  dataPath: (string | number)[]
+  field: string
+  value: unknown
+  /** 指定时进行字段级乐观并发检查。 */
+  expectedValue?: unknown
+}
+
+export interface FieldDraft {
+  id: string
+  tabId: string
+  session: number
+  /** 提交时重新解析实体，不能缓存数组下标。 */
+  resolvePath: () => (string | number)[] | undefined
+  field: string
+  value: unknown
+  baseValue: unknown
+  validate?: (value: unknown) => string | undefined
 }
 
 /** 最近打开的工程记录 */
@@ -44,10 +62,11 @@ export function getByPath(obj: any, path: (string | number)[]) {
 export const useTpStore = defineStore(SetupStoreId.Tp, () => {
   // ─── 1. 大数据底层存储 (100MB 级别采用 shallowRef 绝不触发深层 Proxy 遍历) ───
   const rawJson = shallowRef<any>(null)
+  const dataRevision = ref(0)
+  const projectSession = ref(0)
   const filePath = ref<string>('')
   const fileDirty = ref<boolean>(false)
   const projectDocuments = shallowRef<ProjectDocument[]>([])
-  const projectWarnings = ref<string[]>([])
 
   // ─── 2. 当前匹配的模块适配器与目录树 ───
   const activeAdapter = shallowRef<TPModuleAdapter | null>(null)
@@ -60,6 +79,9 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
 
   // 只记录修改位置与版本，不复制工程或比较已保存内容。
   const dirtyChanges = new Map<string, { path: (string | number)[], revision: number }>()
+  const fieldDrafts = shallowRef<ReadonlyMap<string, FieldDraft>>(new Map())
+  const draftErrors = shallowRef<ReadonlyMap<string, string>>(new Map())
+  const draftError = computed(() => draftErrors.value.values().next().value ?? '')
   let editRevision = 0
   let saveQueue: Promise<boolean> = Promise.resolve(false)
 
@@ -72,8 +94,8 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
 
   function refreshDirtyTabs() {
     for (const tab of tabs.value)
-      tab.isDirty = !tab.iframeSrc && tab.componentKey !== 'SettingsView' && isPathDirty(tab.dataPath)
-    fileDirty.value = dirtyChanges.size > 0
+      tab.isDirty = tab.componentKey !== 'SettingsView' && (isPathDirty(tab.dataPath) || [...fieldDrafts.value.values()].some(draft => draft.tabId === tab.id))
+    fileDirty.value = dirtyChanges.size > 0 || fieldDrafts.value.size > 0
   }
 
   // ─── 4. DRC 硬件/规则校验结果 ───
@@ -183,10 +205,12 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
   let loadController: AbortController | null = null
 
   function commitProject(project: PreparedProject) {
+    discardDrafts()
     filePath.value = project.path
     rawJson.value = project.data
+    projectSession.value++
+    dataRevision.value++
     projectDocuments.value = project.documents ?? []
-    projectWarnings.value = project.warnings ?? []
     activeAdapter.value = project.adapter
     dirtyChanges.clear()
     tabs.value = []
@@ -359,20 +383,108 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
     return getByPath(rawJson.value, dataPath)
   }
 
-  /** 【改数据】：精准修改内存大底座中的对应字段 */
-  function updateItemField(dataPath: (string | number)[], field: string, newValue: any, origin: 'ui' | 'redis' = 'ui') {
-    const item = getItemData(dataPath)
-    if (item && typeof item === 'object') {
-      item[field] = newValue
-
-      if (origin === 'ui') {
-        const path = [...dataPath, field]
-        dirtyChanges.set(JSON.stringify(path), { path, revision: ++editRevision })
-        // 同步所有包含或被替换的视图，不依赖当前激活面板。
-        refreshDirtyTabs()
-      }
-      runValidation()
+  /** 一组修改先全部校验，再统一通知、标脏和执行 DRC。 */
+  function applyChanges(changes: FieldChange[], options: { session?: number, origin?: 'ui' | 'redis' } = {}): boolean {
+    if (options.session !== undefined && options.session !== projectSession.value)
+      return false
+    // 父路径替换与其子字段修改不能共享批次，否则预解析的子对象会成为游离对象。
+    const paths = changes.map(change => [...change.dataPath, change.field].map(String))
+    if (paths.some((path, index) => paths.slice(index + 1).some(other =>
+      path.slice(0, Math.min(path.length, other.length)).every((part, i) => part === other[i]),
+    ))) {
+      return false
     }
+    const targets = changes.map(change => getItemData(change.dataPath))
+    if (changes.some((change, index) => !targets[index] || typeof targets[index] !== 'object'
+      || (Object.hasOwn(change, 'expectedValue') && !Object.is(targets[index][change.field], change.expectedValue)))) {
+      return false
+    }
+    if (!changes.length)
+      return true
+    changes.forEach((change, index) => {
+      targets[index][change.field] = change.value
+      if (options.origin !== 'redis') {
+        const path = [...change.dataPath, change.field]
+        dirtyChanges.set(JSON.stringify(path), { path, revision: ++editRevision })
+      }
+    })
+    dataRevision.value++
+    refreshDirtyTabs()
+    runValidation()
+    return true
+  }
+
+  function updateItemField(dataPath: (string | number)[], field: string, newValue: unknown, origin: 'ui' | 'redis' = 'ui') {
+    return applyChanges([{ dataPath, field, value: newValue }], { origin })
+  }
+
+  /** 草稿由工程层持有，组件卸载不丢失冲突输入；工程替换前统一回收。 */
+  function stageDraft(draft: FieldDraft): boolean {
+    if (draft.session !== projectSession.value)
+      return false
+    const existing = fieldDrafts.value.get(draft.id)
+    fieldDrafts.value = new Map(fieldDrafts.value).set(draft.id, {
+      ...draft,
+      baseValue: existing ? existing.baseValue : draft.baseValue,
+    })
+    clearDraftErrors([draft.id])
+    refreshDirtyTabs()
+    return true
+  }
+
+  function clearDraftErrors(ids: string[]) {
+    const next = new Map(draftErrors.value)
+    ids.forEach(id => next.delete(id))
+    draftErrors.value = next
+  }
+
+  function getDraftError(tabId?: string, draftId?: string) {
+    for (const [id, message] of draftErrors.value) {
+      if ((draftId === undefined || draftId === id) && (tabId === undefined || fieldDrafts.value.get(id)?.tabId === tabId))
+        return message
+    }
+    return ''
+  }
+
+  function discardDrafts(tabId?: string, draftId?: string) {
+    const remaining = new Map([...fieldDrafts.value].filter(([id, draft]) =>
+      (tabId !== undefined && draft.tabId !== tabId) || (draftId !== undefined && id !== draftId),
+    ))
+    clearDraftErrors([...fieldDrafts.value.keys()].filter(id => !remaining.has(id)))
+    fieldDrafts.value = remaining
+    refreshDirtyTabs()
+  }
+
+  function flushDrafts(tabId?: string, draftId?: string): boolean {
+    const drafts = [...fieldDrafts.value.values()].filter(draft =>
+      (tabId === undefined || draft.tabId === tabId) && (draftId === undefined || draft.id === draftId),
+    )
+    const changes: FieldChange[] = []
+    for (const draft of drafts) {
+      const path = draft.session === projectSession.value ? draft.resolvePath() : undefined
+      const target = path && getItemData(path)
+      const invalid = draft.validate?.(draft.value)
+      if (!target || invalid || (!Object.is(target[draft.field], draft.baseValue) && !Object.is(target[draft.field], draft.value))) {
+        draftErrors.value = new Map(draftErrors.value).set(draft.id, invalid || (!target ? '编辑对象已删除或工程已切换，请取消草稿' : '字段已被其他编辑更新，请取消草稿后重试'))
+        return false
+      }
+      if (!Object.is(target[draft.field], draft.value))
+        changes.push({ dataPath: path!, field: draft.field, value: draft.value, expectedValue: draft.baseValue })
+    }
+    if (!applyChanges(changes, { session: projectSession.value })) {
+      const errors = new Map(draftErrors.value)
+      for (const draft of drafts)
+        errors.set(draft.id, '存在重复或重叠的字段修改，请取消相关草稿后重试')
+      draftErrors.value = errors
+      return false
+    }
+    const next = new Map(fieldDrafts.value)
+    for (const draft of drafts)
+      next.delete(draft.id)
+    fieldDrafts.value = next
+    clearDraftErrors(drafts.map(draft => draft.id))
+    refreshDirtyTabs()
+    return true
   }
 
   /** 打开业务测试项 Tab (过滤 folder 节点) */
@@ -401,23 +513,6 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
     activeTabId.value = node.id
   }
 
-  /** 打开网页面板；相同 ID 再次打开时激活原面板。 */
-  function openIframeTab(options: { id: string, title: string, src: string }) {
-    const id = `iframe:${options.id}`
-    if (!tabs.value.some(tab => tab.id === id)) {
-      tabs.value.push({
-        id,
-        label: options.title,
-        icon: 'ri:window-line',
-        componentKey: 'WorkbenchIframe',
-        dataPath: [],
-        iframeSrc: options.src,
-        isDirty: false,
-      })
-    }
-    activeTabId.value = id
-  }
-
   /** 打开首选项与设置视图 */
   function openSettingsTab() {
     const SETTINGS_TAB_ID = 'workbench-settings'
@@ -444,6 +539,8 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
 
   /** 关闭指定 Tab */
   function closeTab(tabId: string) {
+    if (!flushDrafts(tabId))
+      return false
     const index = tabs.value.findIndex(tab => tab.id === tabId)
     if (index === -1)
       return
@@ -497,6 +594,11 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
 
   /** 按请求顺序保存，成功后仅清除本次已写入的修改标记。 */
   function saveFile(): Promise<boolean> {
+    // 必须在调用时处理输入，Ctrl+S 不依赖 blur 或防抖计时器。
+    if (!flushDrafts()) {
+      window.$message?.error(draftError.value)
+      return Promise.resolve(false)
+    }
     const requestedData = rawJson.value
     const requestedPath = filePath.value
     const requestedDocuments = projectDocuments.value
@@ -512,6 +614,9 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
       }
 
       try {
+        // 队列等待期间可能产生了新草稿，再提交后才截取快照。
+        if (!flushDrafts())
+          throw new Error(draftError.value)
         // 保留现有语义：校验失败仍允许保存，结果由校验面板展示。
         runValidation()
         const savedRevision = editRevision
@@ -557,7 +662,8 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
 
   return {
     rawJson,
-    projectWarnings,
+    dataRevision,
+    projectSession,
     projectDocuments,
     filePath,
     fileName,
@@ -584,8 +690,14 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
     chooseAndOpenDirectory,
     getItemData,
     updateItemField,
+    applyChanges,
+    fieldDrafts,
+    draftError,
+    getDraftError,
+    stageDraft,
+    flushDrafts,
+    discardDrafts,
     openTab,
-    openIframeTab,
     openSettingsTab,
     closeTab,
     setActiveTab,

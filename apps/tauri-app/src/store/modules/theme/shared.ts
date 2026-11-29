@@ -15,6 +15,24 @@ export function normalizeThemeSettings(value: Partial<App.Theme.ThemeSetting> | 
   ) as Partial<App.Theme.ThemeSetting>
   const settings = defu(supported, overrideThemeSettings, themeSettings)
   settings.fontSize = normalizeFontSize(settings.fontSize)
+
+  // 迁移旧默认浅色/暗色底色缓存，避免本地缓存覆盖新默认背景层次（自定义预设不受影响）。
+  if (
+    settings.tokens.light.colors.container === 'rgb(255, 255, 255)'
+    && settings.tokens.light.colors.layout === 'rgb(243, 243, 243)'
+  ) {
+    settings.tokens.light.colors.container = themeSettings.tokens.light.colors.container
+    settings.tokens.light.colors.layout = themeSettings.tokens.light.colors.layout
+  }
+  const defaultDarkContainer = themeSettings.tokens.dark?.colors?.container
+  if (
+    defaultDarkContainer
+    && settings.tokens.dark?.colors?.container === 'rgb(30, 30, 30)'
+    && settings.tokens.dark?.colors?.layout === 'rgb(24, 24, 24)'
+  ) {
+    settings.tokens.dark.colors.container = defaultDarkContainer
+  }
+
   return settings
 }
 
@@ -259,7 +277,7 @@ export function getThemeSurfaceColors(settings: App.Theme.ThemeSetting, darkMode
     border: surfaces.border ?? addColorAlpha(text, 0.16),
     hover: surfaces.hover ?? addColorAlpha(text, 0.08),
     panel: surfaces.panel ?? colors.layout,
-    toolbar: surfaces.toolbar ?? colors.container,
+    toolbar: surfaces.toolbar ?? colors.layout,
     input: surfaces.input ?? colors.container,
     alternate: surfaces.alternate ?? 'transparent',
   }

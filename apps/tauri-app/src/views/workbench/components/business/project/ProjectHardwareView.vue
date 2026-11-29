@@ -2,6 +2,7 @@
 import { NAlert, NDescriptions, NDescriptionsItem, NTag } from 'naive-ui'
 
 defineProps<{
+  revision?: number
   data: { label: string, source: string, note: string, values: Record<string, unknown> }
   dataPath?: (string | number)[]
 }>()

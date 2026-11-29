@@ -2,9 +2,9 @@
 import { SvgIcon } from '@sa/components'
 import { NInputNumber, NRadioButton, NRadioGroup, NSwitch } from 'naive-ui'
 import { computed } from 'vue'
-import SettingItem from '@/layouts/modules/theme-drawer/components/setting-item.vue'
 import { $t } from '@/locales'
 import { useThemeStore } from '@/store/modules/theme'
+import SettingItem from './SettingItem.vue'
 import SettingsSection from './SettingsSection.vue'
 
 const themeStore = useThemeStore()

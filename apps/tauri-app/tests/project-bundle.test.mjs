@@ -77,13 +77,14 @@ it('generates screenshot hierarchy, 10 definition nodes, 8 fillers and 2 PPMUs',
   assert.equal(nodes.filter(n => n.label === 'PPMU').length, 2)
   assert.equal(nodes.find(n => n.label === 'SITEASSEMBLY(1)').children.length, 6)
   assert.equal(nodes.find(n => n.label === 'SITEASSEMBLY(1)').nodeType, 'file')
+  assert.equal(nodes.find(n => n.label === 'SITEASSEMBLY(1)').componentKey, 'AteInspector')
+  assert.equal(nodes.find(n => n.label === 'REPEATERBOARD(3)').componentKey, 'ProjectHardware')
   assert.equal(nodes.find(n => n.label === 'Characterization').children.length, 0)
   assert.equal(nodes.find(n => n.label === 'Characterization').isLeaf, true)
   assert.equal(nodes.find(n => n.label === 'PPMU').isLeaf, true)
   assert.equal(nodes.find(n => n.label === 'SITEASSEMBLY(1)').isLeaf, false)
   assert.equal(nodes.find(n => n.label === 'PatternTool (External)').disabled, true)
   assert.equal(project.documents.length, 12)
-  assert.deepEqual(project.warnings, [])
 })
 
 it('keeps multiple files of the same type with unique source paths', () => {
@@ -121,7 +122,7 @@ it('rejects traversal and files outside the definition directory', () => {
 it('recognizes an existing referenced pattern without reading its contents', () => {
   const bundle = fixture()
   bundle.availableFiles = ['DefFiles/raw_pattern.pat']
-  assert.deepEqual(prepareProjectBundle('/93k/Prox.prx', bundle).warnings, [])
+  assert.equal(prepareProjectBundle('/93k/Prox.prx', bundle).documents.length, 12)
 })
 
 it('skips reference checks when disabled or unset but still validates configuration', () => {

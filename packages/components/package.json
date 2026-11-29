@@ -31,10 +31,8 @@
     "vue-router": "catalog:"
   },
   "dependencies": {
-    "@ckeditor/ckeditor5-vue": "catalog:",
     "@sa/color": "workspace:*",
     "@sa/hooks": "workspace:*",
-    "ckeditor5": "catalog:",
     "cropperjs": "^1.7.0"
   },
   "devDependencies": {

@@ -1,98 +1,73 @@
 <script setup lang="ts">
-import type { DataPath, PinDraft, PinKind, PinRow } from './pin-table.types'
+import type { BusinessRuntimeContext } from '../../../config/business/types'
+import type { PinDraft, PinKind, PinRow, PinRowSelection } from './pin-table.types'
 import type { BusinessColumn, BusinessTableConfig, ColumnValue } from '@/core/table-columns'
 import { SvgIcon, TableHeaderOperation } from '@sa/components'
+import { useElementSize } from '@vueuse/core'
 import { NButton, NDataTable, NInput, NPopconfirm, NSelect } from 'naive-ui'
-import { computed, h, onScopeDispose, shallowRef, watch } from 'vue'
-import { isObject, readBusinessColumns, validColumnValue } from '@/core/table-columns'
+import { computed, h, reactive, useTemplateRef, watch } from 'vue'
+import { isObject } from '@/core/table-columns'
 import { useNaiveTable, useTableOperate } from '@/hooks/common/table'
+import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
+import { useWorkbenchTabStateStore } from '@/store/modules/workbenchTabState'
+import { getTypographyTheme } from '@/theme/typography'
+import { createPinDraft, pinDraftId, PIN_FIELDS as pinFields, readPinFields, readPinRows } from './pin-model'
 import PinTableAddDialog from './PinTableAddDialog.vue'
 import PinTableCell from './PinTableCell.vue'
 
 defineOptions({ name: 'PinTableEditor' })
 const props = defineProps<{
+  runtime?: BusinessRuntimeContext
+  revision?: number
   data?: Record<string, unknown>
   dataPath?: (string | number)[]
   tableConfig?: BusinessTableConfig
+  viewMode?: string
+  selection?: PinRowSelection | null
+  setSelection?: (next: PinRowSelection | null) => void
 }>()
 
-const pinFields: BusinessColumn[] = [
-  { key: 'groupName', title: 'Group Name', type: 'string', defaultValue: '' },
-  { key: 'pinName', title: 'Pin Name', type: 'string', defaultValue: '' },
-  { key: 'type', title: 'Type', type: 'string', defaultValue: '' },
-  { key: 'comment', title: 'Comment', type: 'string', defaultValue: '' },
-]
-
 const store = useTpStore()
-const search = shallowRef('')
-const searchColumn = shallowRef('all')
-const selectedKey = shallowRef<string>()
-const revision = shallowRef(0)
-const keys = new WeakMap<object, string>()
-let nextKey = 0
-
-// 工程数据使用 shallowRef；监听写入动作，避免深度代理整个工程。
-const unsubscribe = store.$onAction(({ name, after }) => {
-  if (name === 'updateItemField' || name === 'loadFile' || name === 'openProject')
-    after(() => { revision.value++ })
-}, true)
-onScopeDispose(unsubscribe)
+const themeStore = useThemeStore()
+// X virtualization cannot measure variable-height cells. Account for the tallest
+// editor (small control + 8px editor inset + 8px td padding + 1px border).
+const tableRowHeight = computed(() => Number.parseFloat(getTypographyTheme(themeStore.fontSize).heightSmall) + 17)
+const tabState = useWorkbenchTabStateStore()
+const ui = props.runtime ? tabState.getUiState(props.runtime.tab.id, 'pin-table') : reactive<Record<string, unknown>>({})
+const search = computed({
+  get: () => String(ui.search ?? ''),
+  set: (value) => {
+    ui.search = value
+  },
+})
+const searchColumn = computed({
+  get: () => String(ui.searchColumn ?? 'all'),
+  set: (value) => {
+    ui.searchColumn = value
+  },
+})
+const selectedKey = computed(() => props.selection?.entityId)
 
 const source = computed(() => {
-  void revision.value
+  void store.dataRevision
   return props.data
 })
-const supportsColumns = computed(() => isObject(source.value)
-  && (Array.isArray(source.value.individualPins) || Array.isArray(source.value.pinGroups)))
+const supportsColumns = computed(() => {
+  void store.dataRevision
+  return isObject(source.value) && (Array.isArray(source.value.individualPins) || Array.isArray(source.value.pinGroups))
+})
 const canEdit = computed(() => {
-  void revision.value
+  void store.dataRevision
   const path = props.dataPath
-  return path !== undefined && store.getItemData(path) === source.value && (isObject(source.value) || Array.isArray(source.value))
+  return (!props.runtime || props.runtime.session === store.projectSession) && path !== undefined && store.getItemData(path) === source.value && (isObject(source.value) || Array.isArray(source.value))
 })
 const allRows = computed<PinRow[]>(() => {
-  void revision.value
-  const data = source.value
-  const base = props.dataPath ?? []
-  const result: PinRow[] = []
-  function append(cells: unknown, path: DataPath, mapKey?: string) {
-    if (!isObject(cells))
-      return
-    let key = keys.get(cells)
-    if (!key) {
-      key = `pin-${++nextKey}`
-      keys.set(cells, key)
-    }
-    result.push({
-      key,
-      number: result.length + 1,
-      path,
-      mapKey,
-      cells,
-      groupName: String(cells.groupName ?? ''),
-      pinName: String(cells.pinName ?? mapKey ?? ''),
-      type: String(cells.type ?? cells.pinType ?? ''),
-      comment: String(cells.comment ?? ''),
-    })
-  }
-  if (supportsColumns.value && isObject(data)) {
-    for (const kind of ['individualPins', 'pinGroups'] as const) {
-      const items = data[kind]
-      if (Array.isArray(items))
-        items.forEach((item, index) => append(item, [...base, kind, index]))
-    }
-  }
-  else if (Array.isArray(data)) {
-    data.forEach((item, index) => append(item, [...base, index]))
-  }
-  else if (isObject(data)) {
-    for (const [key, value] of Object.entries(data))
-      append(value, [...base, key], key)
-  }
-  return result
+  void props.revision
+  void store.dataRevision
+  return readPinRows(source.value, props.dataPath ?? [])
 })
-const rawRows = computed(() => allRows.value.map(row => row.cells))
-const fields = computed(() => readBusinessColumns(supportsColumns.value && isObject(source.value) ? source.value : {}, pinFields, rawRows.value))
+const fields = computed(() => readPinFields(source.value, allRows.value))
 const rows = computed(() => {
   const query = search.value.trim().toLowerCase()
   if (!query)
@@ -103,36 +78,55 @@ const rows = computed(() => {
   ).toLowerCase().includes(query)))
 })
 
-function updateCell(row: PinRow, field: string, value: ColumnValue) {
-  const column = fields.value.find(column => column.key === field)
-  const current = allRows.value.find(item => item.key === row.key)
-  if (!canEdit.value || !current || !column || !validColumnValue(value, column.type) || (field === 'pinName' && !String(value).trim()))
-    return
-  if (current.cells[field] !== value)
-    store.updateItemField(current.path, field, value)
+function fieldEditor(row: PinRow, column: BusinessColumn) {
+  const ctx: BusinessRuntimeContext = props.runtime ?? {
+    tab: { id: `pin-table:${JSON.stringify(props.dataPath)}`, label: 'Pin Table', componentKey: 'PinTable', dataPath: props.dataPath ?? [] },
+    data: props.data ?? {},
+    dataPath: props.dataPath ?? [],
+    revision: store.dataRevision,
+    session: store.projectSession,
+    viewMode: props.viewMode ?? '',
+    selection: null,
+    setSelection() {},
+    updateField: () => false,
+  }
+  const id = pinDraftId(ctx, row.key, column.key)
+  const baseValue = row.cells[column.key]
+  return {
+    stage(value: unknown) {
+      if (column.type === 'number' && typeof value === 'string' && value.trim() && Number.isFinite(Number(value)))
+        value = Number(value)
+      if (column.type === 'boolean' && typeof value === 'string')
+        value = value === 'true'
+      store.stageDraft({ ...createPinDraft(ctx, row, column, value, store.getItemData), baseValue })
+    },
+    commit: () => store.flushDrafts(ctx.tab.id, id),
+    cancel: () => store.discardDrafts(ctx.tab.id, id),
+    error: () => store.getDraftError(ctx.tab.id, id),
+  }
 }
 
 function deleteRows(rowKeys: string[]) {
-  if (!canEdit.value || !rowKeys.length)
+  if (!canEdit.value || !rowKeys.length || !store.flushDrafts(props.runtime?.tab.id))
     return
   const selected = new Set(rowKeys)
   const path = props.dataPath!
   const data = source.value
   if (supportsColumns.value && isObject(data)) {
+    const changes = []
     for (const kind of ['individualPins', 'pinGroups'] as const) {
       const items = data[kind]
       const indices = new Set(allRows.value.filter(row => selected.has(row.key) && row.path[path.length] === kind).map(row => row.path.at(-1)))
       if (Array.isArray(items) && indices.size)
-        store.updateItemField(path, kind, items.filter((_, index) => !indices.has(index)))
+        changes.push({ dataPath: path, field: kind, value: items.filter((_, index) => !indices.has(index)) })
     }
+    store.applyChanges(changes, { session: props.runtime?.session })
   }
   else if (path.length) {
     const removed = new Set(allRows.value.filter(row => selected.has(row.key)).map(row => row.path.at(-1)))
     const value = Array.isArray(data) ? data.filter((_, index) => !removed.has(index)) : Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !removed.has(key)))
-    store.updateItemField(path.slice(0, -1), String(path.at(-1)), value)
+    store.applyChanges([{ dataPath: path.slice(0, -1), field: String(path.at(-1)), value }], { session: props.runtime?.session })
   }
-  if (selectedKey.value && selected.has(selectedKey.value))
-    selectedKey.value = undefined
 }
 
 function addRow(draft: PinDraft, kind: PinKind) {
@@ -143,11 +137,22 @@ function addRow(draft: PinDraft, kind: PinKind) {
   const data = source.value as Record<string, unknown>
   const defaults = Object.fromEntries(fields.value.map(field => [field.key, field.defaultValue]))
   const existing = Array.isArray(data[kind]) ? data[kind] : []
-  store.updateItemField(props.dataPath!, kind, [...existing, { ...defaults, ...draft, pinName: draft.pinName.trim() }])
+  store.applyChanges([{ dataPath: props.dataPath!, field: kind, value: [...existing, { ...defaults, ...draft, pinName: draft.pinName.trim() }] }], { session: props.runtime?.session })
 }
 
 const searchOptions = computed(() => [{ label: 'All Columns', value: 'all' }, ...fields.value.map(field => ({ label: field.title, value: field.key }))])
 const pinTypes = ['Input', 'Output', 'I/O', 'Power', 'Ground', 'Analog', 'Digital', 'BIDIR', 'RF']
+
+function selectRow(row: PinRow) {
+  store.flushDrafts(props.runtime?.tab.id)
+  props.setSelection?.({ kind: 'pin-row', entityId: row.key })
+}
+
+watch([allRows, () => props.selection?.entityId], ([currentRows]) => {
+  const target = currentRows.find(row => row.key === selectedKey.value) ?? currentRows[0]
+  if (target?.key !== selectedKey.value)
+    props.setSelection?.(target ? { kind: 'pin-row', entityId: target.key } : null)
+}, { immediate: true })
 
 function renderCell(row: PinRow, column: BusinessColumn) {
   const field = column.key
@@ -160,9 +165,10 @@ function renderCell(row: PinRow, column: BusinessColumn) {
     required: field === 'pinName',
     options: field === 'type' ? [...new Set([...pinTypes, row.type].filter(Boolean))].map(value => ({ label: value, value })) : column.type === 'boolean' ? [{ label: 'false', value: 'false' }, { label: 'true', value: 'true' }] : undefined,
     onActivate: () => {
-      selectedKey.value = row.key
+      selectRow(row)
     },
-    onUpdate: (value: ColumnValue) => updateCell(row, field, value),
+    editor: fieldEditor(row, column),
+    pending: props.runtime ? store.fieldDrafts.has(pinDraftId(props.runtime, row.key, column.key)) : undefined,
   })
 }
 
@@ -171,8 +177,8 @@ const { columns, data: tableRows, scrollX, columnChecks, loading, getData, reloa
   transform: result => result,
   immediate: false,
   columns: () => [
-    { type: 'selection', width: 42, disabled: () => !canEdit.value },
-    { key: 'number', title: '#', width: 52, align: 'center' },
+    { type: 'selection', width: 42, fixed: 'left', disabled: () => !canEdit.value },
+    { key: 'number', title: '#', width: 52, fixed: 'left', align: 'center' },
     ...fields.value.map(field => ({
       key: field.key,
       title: field.title,
@@ -192,6 +198,13 @@ const { columns, data: tableRows, scrollX, columnChecks, loading, getData, reloa
     },
   ],
 })
+// Naive UI's virtual spacer assumes fixed columns occupy contiguous ends.
+// Preserve the settings order within each region when a user pins/reorders a column.
+const tableColumns = computed(() => [
+  ...columns.value.filter(column => column.fixed === 'left'),
+  ...columns.value.filter(column => !column.fixed),
+  ...columns.value.filter(column => column.fixed === 'right'),
+])
 // 列设置只展示名称，并保留组件库原本可写的勾选/固定状态。
 watch(columnChecks, (checks) => {
   for (const check of checks) {
@@ -210,11 +223,23 @@ watch(() => JSON.stringify(fields.value), () => {
   }
 })
 const { checkedRowKeys, drawerVisible, handleAdd } = useTableOperate(tableRows, 'key', getData)
+const tableContainer = useTemplateRef<HTMLElement>('tableContainer')
+const { width: tableWidth } = useElementSize(tableContainer)
+// Naive UI 的 virtual-scroll-x 会按固定像素宽渲染表体，当总列宽小于容器宽时表头会被拉伸导致错列；
+// 仅在总列宽确实超出容器内部宽度时开启 virtual-scroll-x，此时原生表头 min-width 等于 scrollX，与表体像素级对齐。
+// 保留原生表头；横向虚拟表体仅在溢出时按相同数值列宽布局。
+const enableVirtualX = computed(() => {
+  const totalWidth = Number(scrollX.value) || 0
+  return tableWidth.value > 0 && totalWidth > tableWidth.value - 2
+})
 watch(rows, (value) => {
   tableRows.value = value
 }, { immediate: true })
-watch(allRows, () => {
-  checkedRowKeys.value = []
+watch(allRows, (currentRows) => {
+  if (!checkedRowKeys.value.length)
+    return
+  const validKeys = new Set(currentRows.map(row => row.key))
+  checkedRowKeys.value = checkedRowKeys.value.filter(key => validKeys.has(String(key)))
 })
 
 function remove(keys: string[]) {
@@ -233,14 +258,14 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
 </script>
 
 <template>
-  <section class="pin-table-editor min-w-0 select-text p-12px text-base-text" aria-label="Pin Table">
-    <div class="mb-12px flex flex-wrap items-center justify-between gap-12px">
+  <section class="pin-table-editor h-full min-h-0 min-w-0 flex flex-col select-text p-12px text-base-text" aria-label="Pin Table">
+    <div class="mb-12px flex shrink-0 flex-wrap items-center justify-between gap-12px">
       <h2 class="font-600 text-ui-14">
         PIN TABLE
       </h2>
       <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="!checkedRowKeys.length" :loading="loading" @add="handleAdd" @delete="remove(checkedRowKeys)" @refresh="getData" />
     </div>
-    <div class="mb-12px flex flex-wrap items-center gap-8px">
+    <div class="mb-12px flex shrink-0 flex-wrap items-center gap-8px">
       <NSelect v-model:value="searchColumn" :options="searchOptions" size="small" class="w-160px" :consistent-menu-width="false" aria-label="搜索列" />
       <NInput v-model:value="search" clearable size="small" placeholder="Search..." :input-props="{ 'aria-label': '搜索管脚' }" class="max-w-320px min-w-160px flex-1">
         <template #prefix>
@@ -248,32 +273,85 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
         </template>
       </NInput>
     </div>
-    <NDataTable
-      v-model:checked-row-keys="checkedRowKeys"
-      :columns="columns"
-      :data="tableRows"
-      :row-key="(row: PinRow) => row.key"
-      :row-class-name="(row: PinRow) => row.key === selectedKey ? 'pin-row-selected' : ''"
-      :row-props="(row: PinRow) => ({ 'onClick': () => { selectedKey = row.key }, 'aria-selected': row.key === selectedKey })"
-      :scroll-x="scrollX"
-      :single-line="false"
-      :bordered="true"
-      size="small"
-    >
-      <template #empty>
+    <div v-if="viewMode === 'list'" class="min-h-0 flex flex-col flex-1 gap-8px overflow-y-auto">
+      <div
+        v-if="!tableRows.length"
+        class="border border-[var(--border-color)] rounded-[var(--theme-radius)] py-24px text-center text-[var(--text-muted)] text-ui-13"
+      >
         {{ search ? '没有匹配的管脚' : '暂无管脚数据' }}
-      </template>
-    </NDataTable>
+      </div>
+      <div
+        v-for="row in tableRows"
+        :key="row.key"
+        class="flex cursor-pointer items-center justify-between gap-12px border rounded-[var(--theme-radius)] px-12px py-8px transition-colors"
+        :class="row.key === selectedKey
+          ? 'border-primary bg-primary/10'
+          : 'border-[var(--border-color)] bg-container hover:bg-[var(--hover-color)]'"
+        @click="selectRow(row)"
+      >
+        <div class="min-w-0 flex flex-wrap items-center gap-x-16px gap-y-4px">
+          <span class="text-[var(--text-muted)] font-mono text-ui-12">#{{ row.number }}</span>
+          <span class="text-base-text font-600 text-ui-13">{{ row.pinName || '-' }}</span>
+          <span v-if="row.groupName" class="rounded bg-[var(--hover-color)] px-6px py-1px text-[var(--text-muted)] text-ui-11">
+            {{ row.groupName }}
+          </span>
+          <span v-if="row.type" class="rounded bg-primary/10 px-6px py-1px text-primary font-mono text-ui-11">
+            {{ row.type }}
+          </span>
+          <span v-if="row.comment" class="truncate text-[var(--text-muted)] text-ui-12">
+            {{ row.comment }}
+          </span>
+        </div>
+        <NPopconfirm @positive-click="remove([row.key])">
+          <template #trigger>
+            <NButton size="small" type="error" ghost :disabled="!canEdit" @click.stop>
+              删除
+            </NButton>
+          </template>
+          确认删除管脚 {{ row.pinName }}？
+        </NPopconfirm>
+      </div>
+    </div>
+    <div v-else ref="tableContainer" class="min-h-0 flex flex-col flex-1">
+      <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
+        class="min-h-0 flex-1"
+        :class="{ 'pin-table-virtual-x': enableVirtualX }"
+        :columns="tableColumns"
+        :data="tableRows"
+        :row-key="(row: PinRow) => row.key"
+        :row-class-name="(row: PinRow) => row.key === selectedKey ? 'pin-row-selected' : ''"
+        :row-props="(row: PinRow) => ({ 'onClick': () => { selectRow(row) }, 'aria-selected': row.key === selectedKey, 'style': { height: `${tableRowHeight}px` } })"
+        :scroll-x="scrollX"
+        flex-height
+        virtual-scroll
+        :virtual-scroll-x="enableVirtualX"
+        :min-row-height="tableRowHeight"
+        :theme-overrides="{ tdPaddingSmall: '4px 8px' }"
+        :single-line="false"
+        :bordered="true"
+        size="small"
+      >
+        <template #empty>
+          {{ search ? '没有匹配的管脚' : '暂无管脚数据' }}
+        </template>
+      </NDataTable>
+    </div>
     <PinTableAddDialog v-model:show="drawerVisible" @submit="submitAdd" />
   </section>
 </template>
 
-<!-- <style scoped>
-.pin-table-editor :deep(.n-data-table-td) { padding: 0; }
-.pin-table-editor :deep(.pin-row-selected .n-data-table-td) {
-  background-color: var(--n-td-color-checked);
-}
-.pin-table-editor :deep(.pin-row-selected .n-data-table-td:first-child) {
-  box-shadow: inset 3px 0 0 rgb(var(--primary-color));
-}
-</style> -->
+<style scoped>
+/* Absolute virtual divs inside a native tr create an anonymous table cell.
+   Lay out virtual rows explicitly so it cannot add an extra column/scroll range. */
+.pin-table-virtual-x :deep(.v-vl-visible-items),
+.pin-table-virtual-x :deep(.n-data-table-tbody) { display: block; }
+.pin-table-virtual-x :deep(.v-vl-visible-items > colgroup) { display: none; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-tr) { display: flex; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-td) { display: flex; flex-shrink: 0; align-items: center; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-tr > td:not([data-col-key])) { flex: 1; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-td--fixed-right) { margin-left: auto; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-td--fixed-right ~ .n-data-table-td--fixed-right) { margin-left: 0; }
+.pin-table-virtual-x :deep(.v-vl .n-data-table-td--center-align),
+.pin-table-virtual-x :deep(.v-vl .n-data-table-td--selection) { justify-content: center; }
+</style>

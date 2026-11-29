@@ -299,7 +299,6 @@ const local: Schema = {
     'demo': '组件示例',
     'demo_from': '表单示例',
     'demo_infinite-scroll': '无限滚动',
-    'demo_rich-editor': '富文本编辑器',
     'desktop': '桌面控制台',
     'sub-window': '子窗口通信',
     'monitor': '系统监控',
@@ -707,6 +706,7 @@ const local: Schema = {
   },
   workbench: {
     tabs: {
+      unsavedChanges: '存在未保存修改',
       closeConfirmTitle: '存在未保存修改',
       closeConfirmContent: '所选的 {count} 个标签有未保存修改，仍要关闭吗？关闭不会保存修改，改动仍保留在当前工程中。',
       closeConfirmAction: '仍然关闭',
@@ -798,14 +798,6 @@ const local: Schema = {
       adv1: '极速响应与超低内存：原生 Rust 底层保障毫秒级启动与流畅操作。',
       adv2: '专业工作流自由分屏：支持多向拖拽吸附、Dock 停靠与独立多窗口。',
       adv3: '本地安全数据通道：隔离通信机制，确保工业测试流程高可用与高安全。',
-    },
-    statusbar: {
-      gitBranch: '当前 Git 分支',
-      drcErrors: 'DRC 校验错误',
-      unopenedTab: '无打开标签页',
-      noFile: '未载入文件',
-      currentFile: '当前文件: {file}',
-      unsavedChanges: '存在未保存修改',
     },
   },
 }

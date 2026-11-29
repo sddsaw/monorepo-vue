@@ -6,7 +6,7 @@
   --border-color: rgb(var(--base-text-color) / 0.16);
   --hover-color: rgb(var(--base-text-color) / 0.08);
   --active-color: rgb(var(--primary-color) / 0.15);
-  --toolbar-bg-color: rgb(var(--container-bg-color));
+  --toolbar-bg-color: rgb(var(--layout-bg-color));
   --panel-bg-color: rgb(var(--layout-bg-color));
   --input-bg-color: rgb(var(--container-bg-color));
   --alternate-row-color: transparent;

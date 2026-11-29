@@ -20,6 +20,7 @@ defineOptions({
 })
 
 const props = defineProps<{
+  revision?: number
   data?: Record<string, any>
   dataPath?: (string | number)[]
 }>()
@@ -30,6 +31,7 @@ const showRawJson = ref(false)
 const suite = computed(() => props.data || {})
 
 const items = computed<any[]>(() => {
+  void props.revision
   if (Array.isArray(suite.value.items))
     return suite.value.items
   if (Array.isArray(suite.value.testSuites))
@@ -39,6 +41,7 @@ const items = computed<any[]>(() => {
 
 /** 统计不同测试类型的数量 */
 const typeDistribution = computed(() => {
+  void props.revision
   const counts: Record<string, number> = {}
   for (const item of items.value) {
     const type = item.testType || item.type || 'Generic'

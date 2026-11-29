@@ -70,8 +70,8 @@ export const themeSettings: App.Theme.ThemeSetting = {
   tokens: {
     light: {
       colors: {
-        'container': 'rgb(255, 255, 255)',
-        'layout': 'rgb(243, 243, 243)',
+        'container': 'rgb(247, 248, 250)',
+        'layout': 'rgb(247, 248, 250)',
         'inverted': 'rgb(0, 20, 40)',
         'base-text': 'rgb(31, 31, 31)',
       },
@@ -83,7 +83,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
     },
     dark: {
       colors: {
-        'container': 'rgb(30, 30, 30)',
+        'container': 'rgb(31, 31, 31)',
         'layout': 'rgb(24, 24, 24)',
         'base-text': 'rgb(204, 204, 204)',
       },

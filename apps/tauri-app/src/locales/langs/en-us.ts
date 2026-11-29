@@ -303,7 +303,6 @@ const local: Schema = {
     'demo': 'Component Demo',
     'demo_from': 'Schema Form',
     'demo_infinite-scroll': 'Infinite Scroll',
-    'demo_rich-editor': 'Rich Editor',
     'desktop': 'Desktop Console',
     'sub-window': 'Sub Window',
     'monitor': 'System Monitor',
@@ -711,6 +710,7 @@ const local: Schema = {
   },
   workbench: {
     tabs: {
+      unsavedChanges: 'Unsaved modifications exist',
       closeConfirmTitle: 'Unsaved changes',
       closeConfirmContent: '{count} selected tab(s) have unsaved changes. Close anyway? Closing will not save them; the changes will remain in the current project.',
       closeConfirmAction: 'Close anyway',
@@ -802,14 +802,6 @@ const local: Schema = {
       adv1: 'Native Rust backend ensuring ultra-low memory footprint and instant startup.',
       adv2: 'Professional multi-split dockview tabs with drag-and-drop workspace layout.',
       adv3: 'Encrypted local state channel ensuring mission-critical industrial testing safety.',
-    },
-    statusbar: {
-      gitBranch: 'Current Git Branch',
-      drcErrors: 'DRC Errors',
-      unopenedTab: 'No open tab',
-      noFile: 'No file loaded',
-      currentFile: 'Current file: {file}',
-      unsavedChanges: 'Unsaved modifications exist',
     },
   },
 }

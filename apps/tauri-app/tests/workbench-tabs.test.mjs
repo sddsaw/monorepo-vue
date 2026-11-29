@@ -60,17 +60,6 @@ beforeEach(() => {
   store.filePath = '/workspace/test.json'
 })
 
-it('iframe tabs are independent of project dirty state and reuse their existing panel', () => {
-  const options = { id: 'demo', title: 'Iframe Demo', src: '/iframe-demo/index.html' }
-  store.openIframeTab(options)
-  store.openIframeTab(options)
-  assert.equal(store.tabs.filter(tab => tab.id === 'iframe:demo').length, 1)
-  assert.equal(store.activeTabId, 'iframe:demo')
-  store.updateItemField(['items', 0], 'name', 'changed')
-  assert.equal(store.tabs.find(tab => tab.id === 'iframe:demo').isDirty, false)
-  assert.equal(store.tabs.find(tab => tab.id === 'iframe:demo').iframeSrc, options.src)
-})
-
 it('editing an inactive split marks the edited tab and preserves the other item', () => {
   store.updateItemField(['items', 0], 'name', 'changed')
   assert.equal(store.tabs[0].isDirty, true)
@@ -208,4 +197,144 @@ it('does not pretend browser-only saving has written the native file', async () 
   store.updateItemField(['items', 0], 'name', 'changed')
   assert.equal(await store.saveFile(), false)
   assert.equal(store.tabs[0].isDirty, true)
+})
+
+function stageName(value, options = {}) {
+  return store.stageDraft({
+    id: 'left:name',
+    tabId: 'left',
+    session: store.projectSession,
+    resolvePath: () => ['items', 0],
+    field: 'name',
+    baseValue: store.rawJson.items[0].name,
+    value,
+    ...options,
+  })
+}
+
+it('saves a focused pending draft immediately and clears its dirty state', async () => {
+  let saved
+  globalThis.tpInvoke = async (_, args) => {
+    saved = JSON.parse(args.content)
+  }
+  stageName('typed before debounce')
+  assert.equal(store.isDirty, true)
+  assert.equal(store.tabs[0].isDirty, true)
+  assert.equal(await store.saveFile(), true)
+  assert.equal(saved.items[0].name, 'typed before debounce')
+  assert.equal(store.fieldDrafts.size, 0)
+  assert.equal(store.isDirty, false)
+})
+
+it('rejects a conflicting external change without dropping the local draft', async () => {
+  stageName('local')
+  store.updateItemField(['items', 0], 'name', 'external', 'redis')
+  assert.equal(await store.saveFile(), false)
+  assert.equal(store.rawJson.items[0].name, 'external')
+  assert.equal(store.fieldDrafts.get('left:name').value, 'local')
+  assert.equal(store.closeTab('left'), false)
+  assert.equal(store.tabs.length, 2)
+  store.discardDrafts('left')
+  assert.equal(store.fieldDrafts.size, 0)
+  assert.equal(store.isDirty, false)
+})
+
+it('discards old drafts before replacing project and rejects delayed callbacks from that session', async () => {
+  const oldSession = store.projectSession
+  stageName('old draft')
+  await store.loadFile('/workspace/new.json', JSON.stringify({ items: [{ name: 'new project' }] }))
+  assert.equal(store.fieldDrafts.size, 0)
+  assert.equal(stageName('delayed old edit', { session: oldSession }), false)
+  assert.equal(store.applyChanges([{ dataPath: ['items', 0], field: 'name', value: 'late' }], { session: oldSession }), false)
+  assert.equal(store.rawJson.items[0].name, 'new project')
+})
+
+it('resolves pending entity paths at commit time after deleting an earlier array row', () => {
+  const target = store.rawJson.items[1]
+  stageName('right edited', {
+    baseValue: target.name,
+    resolvePath: () => {
+      const index = store.rawJson.items.indexOf(target)
+      return index < 0 ? undefined : ['items', index]
+    },
+  })
+  store.updateItemField([], 'items', [target])
+  assert.equal(store.flushDrafts(), true)
+  assert.equal(store.rawJson.items[0].name, 'right edited')
+})
+
+it('rejects deleted entities and validates an entire batch before any write', () => {
+  stageName('invalid target', { resolvePath: () => undefined })
+  assert.equal(store.flushDrafts(), false)
+  assert.equal(store.rawJson.items[0].name, 'left')
+  const revision = store.dataRevision
+  assert.equal(store.applyChanges([
+    { dataPath: ['items', 0], field: 'name', value: 'changed' },
+    { dataPath: ['items', 1], field: 'name', value: 'changed', expectedValue: 'outdated' },
+  ]), false)
+  assert.equal(store.rawJson.items[0].name, 'left')
+  assert.equal(store.dataRevision, revision)
+})
+
+it('notifies and validates once per batch and flushes valid drafts on tab close', () => {
+  let validations = 0
+  store.activeAdapter = { validate: () => {
+    validations++
+    return { valid: true, errors: [] }
+  } }
+  const revision = store.dataRevision
+  store.applyChanges([
+    { dataPath: ['items', 0], field: 'name', value: 'one' },
+    { dataPath: ['items', 1], field: 'name', value: 'two' },
+  ])
+  assert.equal(store.dataRevision, revision + 1)
+  assert.equal(validations, 1)
+  stageName('closed')
+  store.closeTab('left')
+  assert.equal(store.rawJson.items[0].name, 'closed')
+  assert.equal(store.fieldDrafts.size, 0)
+  assert.equal(store.fileDirty, true)
+})
+
+it('rejects overlapping parent/child and duplicate writes without partial mutation', () => {
+  const revision = store.dataRevision
+  assert.equal(store.applyChanges([
+    { dataPath: ['items', 0], field: 'pin', value: { type: 'new' } },
+    { dataPath: ['items', 0, 'pin'], field: 'type', value: 'orphan' },
+  ]), false)
+  assert.equal(store.rawJson.items[0].pin.type, 'input')
+  assert.equal(store.applyChanges([
+    { dataPath: ['items', 0], field: 'name', value: 'one' },
+    { dataPath: ['items', 0], field: 'name', value: 'two' },
+  ]), false)
+  assert.equal(store.dataRevision, revision)
+})
+
+it('keeps a conflicted tab error while another tab stages, flushes or cancels', () => {
+  stageName('mine')
+  store.updateItemField(['items', 0], 'name', 'external', 'redis')
+  assert.equal(store.flushDrafts('left'), false)
+  const conflict = store.getDraftError('left')
+  stageName('right draft', { id: 'right-name', tabId: 'right', baseValue: 'right', resolvePath: () => ['items', 1] })
+  assert.equal(store.getDraftError('right'), '')
+  assert.equal(store.getDraftError('left'), conflict)
+  assert.equal(store.flushDrafts('right'), true)
+  assert.equal(store.getDraftError('left'), conflict)
+  store.discardDrafts('right')
+  assert.equal(store.getDraftError('left'), conflict)
+  store.discardDrafts('left')
+  assert.equal(store.draftError, '')
+})
+
+it('explains and retains same-target drafts from different tabs when their batch is rejected', () => {
+  stageName('first draft')
+  stageName('second draft', { id: 'other-tab-draft', tabId: 'right' })
+  assert.equal(store.flushDrafts(), false)
+  assert.equal(store.fieldDrafts.size, 2)
+  assert.equal(store.rawJson.items[0].name, 'left')
+  assert.match(store.getDraftError('left'), /重复或重叠/)
+  assert.match(store.getDraftError('right'), /重复或重叠/)
+  store.discardDrafts('right')
+  assert.equal(store.flushDrafts('left'), true)
+  assert.equal(store.rawJson.items[0].name, 'first draft')
 })

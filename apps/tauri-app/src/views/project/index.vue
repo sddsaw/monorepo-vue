@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { SvgIcon } from '@sa/components'
 import { NButton, NInput, NModal, NSelect, NTag, NTooltip } from 'naive-ui'
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ProximaLogo from '@/components/ProximaLogo/index.vue'
 import { isTauri } from '@/plugins/tauri'
@@ -11,9 +11,6 @@ import WindowTitleBar from '@/views/workbench/components/basic/WindowTitleBar/in
 defineOptions({
   name: 'ProjectView',
 })
-
-const AteInspector = defineAsyncComponent(() => import('@/components/AteInspector/index.vue'))
-const showAteInspector = ref(false)
 
 const router = useRouter()
 const tpStore = useTpStore()
@@ -36,9 +33,12 @@ async function openProjectDirectory() {
 
 // ─── 弹窗控制状态 ───
 const showNewProjectModal = ref(false)
-const showMaintenanceModal = ref(false)
 const showClusterModal = ref(false)
 const copySuccessPath = ref<string | null>(null)
+
+function openMaintenance() {
+  router.push({ name: 'maintenance' })
+}
 
 // ─── 新建工程表单 ───
 const newProjectForm = ref({
@@ -75,19 +75,12 @@ async function handleCopyPath(path: string) {
   }
 }
 
-// ─── 维护与集群 Mock 数据 ───
+// ─── 集群 Mock 数据 ───
 const clusterStations = [
   { id: 'ATE-01', name: 'TSMC_7nm_Production_Line_A', ip: '192.168.1.101', status: 'running', statusText: '运行中' },
   { id: 'ATE-02', name: 'MIO_Mixed_Signal_Cal_Rig', ip: '192.168.1.102', status: 'standby', statusText: '待机就绪' },
   { id: 'ATE-03', name: 'PMIC_High_Voltage_Station', ip: '192.168.1.103', status: 'standby', statusText: '待机就绪' },
   { id: 'ATE-04', name: 'RF_FrontEnd_Validation_Lab', ip: '192.168.1.104', status: 'running', statusText: '运行中' },
-]
-
-const calibrationMetrics = [
-  { label: 'ADC 电压偏置偏离', value: '+0.038 mV', status: 'good' },
-  { label: '时钟相位抖动 (Clock Jitter)', value: '< 1.18 ps', status: 'good' },
-  { label: '64 通道数字 IO 环回阻抗', value: '50.12 Ω 标称', status: 'good' },
-  { label: '继电器寿命诊断 (Cycle Count)', value: '98.5% 健康', status: 'good' },
 ]
 </script>
 
@@ -120,13 +113,6 @@ const calibrationMetrics = [
             </p>
           </div>
         </header>
-
-        <NButton class="mb-20px" secondary @click="showAteInspector = true">
-          <template #icon>
-            <SvgIcon icon="ri:cpu-line" />
-          </template>
-          ATE 设备 3D
-        </NButton>
 
         <!-- 2. 四大核心操作入口卡片 -->
         <section class="action-cards-row" aria-label="核心操作入口">
@@ -161,7 +147,7 @@ const calibrationMetrics = [
             type="button"
             class="action-card card-secondary card-anim-2"
             :disabled="tpStore.projectBusy"
-            @click="showMaintenanceModal = true"
+            @click="openMaintenance"
           >
             <div class="card-icon-wrapper">
               <SvgIcon icon="ri:tools-line" class="card-icon-svg wrench-icon" />
@@ -209,8 +195,8 @@ const calibrationMetrics = [
 
           <div class="project-list-container">
             <div v-if="tpStore.recentProjects.length === 0" class="empty-recent-state">
-              <SvgIcon icon="ri:inbox-line" class="mb-8px text-32px text-gray-500 opacity-60" />
-              <p>暂无最近工程。点击 <strong class="text-sky-400 font-medium">Open Project</strong> 选择本地 .prx 测试程序开始。</p>
+              <SvgIcon icon="ri:inbox-line" class="mb-8px text-32px text-[var(--text-muted)] opacity-60" />
+              <p>暂无最近工程。点击 <strong class="text-primary font-medium">Open Project</strong> 选择本地 .prx 测试程序开始。</p>
             </div>
 
             <div
@@ -290,10 +276,6 @@ const calibrationMetrics = [
       </div>
     </main>
 
-    <NModal v-model:show="showAteInspector" display-directive="if" :mask-closable="false">
-      <AteInspector @close="showAteInspector = false" />
-    </NModal>
-
     <!-- 新建工程模态弹窗 -->
     <NModal
       v-model:show="showNewProjectModal"
@@ -304,15 +286,15 @@ const calibrationMetrics = [
     >
       <div class="flex flex-col gap-18px py-4px">
         <div>
-          <label class="mb-6px block text-12px text-slate-300 font-medium">工程名称 (Project Name)</label>
+          <label class="mb-6px block text-12px text-base-text font-medium">工程名称 (Project Name)</label>
           <NInput v-model:value="newProjectForm.name" placeholder="例如: TP_MVS_Checker_V2" />
         </div>
         <div>
-          <label class="mb-6px block text-12px text-slate-300 font-medium">芯片测试模板类型</label>
+          <label class="mb-6px block text-12px text-base-text font-medium">芯片测试模板类型</label>
           <NSelect v-model:value="newProjectForm.template" :options="templateOptions" />
         </div>
-        <div class="border border-white/10 rounded-6px bg-white/[0.03] p-12px text-11px text-slate-400 leading-relaxed">
-          <span class="text-slate-200 font-semibold">模板特性：</span>
+        <div class="border border-[var(--border-color)] rounded-6px bg-[var(--hover-color)] p-12px text-11px text-[var(--text-muted)] leading-relaxed">
+          <span class="text-base-text font-semibold">模板特性：</span>
           内置标准化 Pin Map 引脚映射、电平规格 (Levels & Specs)、测试流程与 DRC 硬件阻抗规则，一键构建工程模板骨架。
         </div>
       </div>
@@ -328,43 +310,6 @@ const calibrationMetrics = [
       </template>
     </NModal>
 
-    <!-- 维护与校准模态弹窗 -->
-    <NModal
-      v-model:show="showMaintenanceModal"
-      preset="card"
-      title="Proxima 机台维护与硬件校准"
-      class="proxima-themed-modal !max-w-560px"
-      :segmented="{ content: 'soft', footer: 'soft' }"
-    >
-      <div class="flex flex-col gap-16px py-4px">
-        <div class="grid grid-cols-2 gap-10px">
-          <div
-            v-for="item in calibrationMetrics"
-            :key="item.label"
-            class="border border-white/10 rounded-8px bg-white/[0.04] p-12px"
-          >
-            <div class="mb-4px text-11px text-slate-400">
-              {{ item.label }}
-            </div>
-            <div class="text-14px text-emerald-400 font-semibold font-mono">
-              {{ item.value }}
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center gap-8px border border-emerald-500/20 rounded-6px bg-emerald-500/10 p-12px text-11px text-emerald-300">
-          <SvgIcon icon="ri:checkbox-circle-line" class="shrink-0 text-16px text-emerald-400" />
-          <span>测试机台 PXIe 接口链路正常，所有驱动与测量通道均通过自检基准校验。</span>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex items-center justify-end">
-          <NButton size="small" quaternary @click="showMaintenanceModal = false">
-            完成
-          </NButton>
-        </div>
-      </template>
-    </NModal>
-
     <!-- 集群总控抽屉/弹窗 -->
     <NModal
       v-model:show="showClusterModal"
@@ -374,7 +319,7 @@ const calibrationMetrics = [
       :segmented="{ content: 'soft', footer: 'soft' }"
     >
       <div class="flex flex-col gap-12px py-4px">
-        <div class="flex items-center justify-between border-b border-white/10 pb-4px text-12px text-slate-400">
+        <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-4px text-12px text-[var(--text-muted)]">
           <span>总控网关: 192.168.1.100 (gRPC Connected)</span>
           <span>在线测控机台: {{ clusterStations.length }} 台</span>
         </div>
@@ -382,14 +327,14 @@ const calibrationMetrics = [
           <div
             v-for="node in clusterStations"
             :key="node.id"
-            class="flex items-center justify-between border border-white/8 rounded-6px bg-white/[0.03] px-12px py-10px transition-colors hover:bg-white/[0.06]"
+            class="flex items-center justify-between border border-[var(--border-color)] rounded-6px bg-[var(--hover-color)] px-12px py-10px transition-colors hover:border-primary/40"
           >
             <div class="min-w-0 flex items-center gap-10px">
-              <span class="rounded-4px bg-sky-500/20 px-6px py-2px text-11px text-sky-400 font-semibold font-mono">{{ node.id }}</span>
-              <span class="truncate text-12px text-slate-200 font-medium">{{ node.name }}</span>
+              <span class="rounded-4px bg-primary/15 px-6px py-2px text-11px text-primary font-semibold font-mono">{{ node.id }}</span>
+              <span class="truncate text-12px text-base-text font-medium">{{ node.name }}</span>
             </div>
             <div class="flex shrink-0 items-center gap-12px">
-              <span class="text-11px text-slate-400 font-mono">{{ node.ip }}</span>
+              <span class="text-11px text-[var(--text-muted)] font-mono">{{ node.ip }}</span>
               <NTag size="tiny" :type="node.status === 'running' ? 'success' : 'info'" :bordered="false">
                 {{ node.statusText }}
               </NTag>
@@ -409,25 +354,25 @@ const calibrationMetrics = [
 </template>
 
 <style scoped>
-/* ─── 1. 全局工控高阶暗调容器 ─── */
+/* ─── 1. 全局容器（跟随系统主题明暗与强调色） ─── */
 .proxima-home-container {
   width: 100vw;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 50% 28%, #36373d 0%, #29292d 65%, #242427 100%);
-  color: #f1f5f9;
+  background: rgb(var(--layout-bg-color));
+  color: rgb(var(--base-text-color));
   user-select: none;
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
 }
 
-/* 顶部标题栏背景融合透明 */
+/* 顶部标题栏背景融合 */
 .proxima-titlebar-wrapper {
-  background: rgba(32, 32, 36, 0.75) !important;
+  background: var(--toolbar-bg-color) !important;
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid var(--border-color) !important;
 }
 
 /* 主视口居中呈现 */
@@ -478,7 +423,7 @@ const calibrationMetrics = [
   margin: 0;
   font-size: 44px;
   font-weight: 700;
-  color: #ffffff;
+  color: rgb(var(--base-text-color));
   line-height: 1.05;
   letter-spacing: -0.5px;
 }
@@ -488,7 +433,7 @@ const calibrationMetrics = [
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 2.2px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 /* ─── 3. 四大核心操作入口卡片 ─── */
@@ -566,30 +511,30 @@ const calibrationMetrics = [
   transform: translateY(0) scale(0.99);
 }
 
-/* New Project 亮蓝高亮按钮 */
+/* New Project 主题主色高亮按钮 */
 .card-new-project {
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, rgb(var(--primary-color)) 0%, rgb(var(--primary-600-color)) 100%);
+  border: 1px solid rgb(var(--primary-400-color) / 0.45);
   color: #ffffff;
-  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
+  box-shadow: 0 6px 20px rgb(var(--primary-color) / 0.35);
 }
 
 .card-new-project:hover {
-  filter: brightness(1.12);
-  box-shadow: 0 14px 30px rgba(14, 165, 233, 0.5);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 30px rgb(var(--primary-color) / 0.5);
 }
 
-/* Open Project & Maintenance 暗色微磨砂卡片 */
+/* Open Project & Maintenance 次级卡片 */
 .card-secondary {
-  background-color: #3b3c42;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f1f5f9;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  background-color: rgb(var(--container-bg-color));
+  border: 1px solid var(--border-color);
+  color: rgb(var(--base-text-color));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .card-secondary:hover {
-  background-color: #484a54;
-  border-color: rgba(255, 255, 255, 0.32);
+  background-color: var(--hover-color);
+  border-color: rgb(var(--primary-color) / 0.45);
 }
 
 .card-icon-wrapper {
@@ -623,32 +568,32 @@ const calibrationMetrics = [
 }
 
 .web-dir-btn {
-  color: #93c5fd !important;
-  border: 1px solid rgba(147, 197, 253, 0.3) !important;
-  background: rgba(14, 165, 233, 0.1) !important;
+  color: rgb(var(--primary-color)) !important;
+  border: 1px solid rgb(var(--primary-color) / 0.35) !important;
+  background: rgb(var(--primary-color) / 0.1) !important;
   border-radius: 6px !important;
   padding: 4px 10px !important;
 }
 
 .web-dir-btn:hover {
-  background: rgba(14, 165, 233, 0.2) !important;
-  color: #ffffff !important;
+  background: rgb(var(--primary-color) / 0.2) !important;
+  color: rgb(var(--primary-color)) !important;
 }
 
 .tip-text {
   font-size: 11px;
-  color: #8b92a2;
+  color: var(--text-muted);
 }
 
 /* ─── 4. 最近工程列表面板 ─── */
 .recent-projects-panel {
   width: 100%;
   max-width: 680px;
-  background-color: #212126;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgb(var(--container-bg-color));
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 16px 20px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
 }
@@ -665,13 +610,13 @@ const calibrationMetrics = [
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.4px;
-  color: #8b92a2;
+  color: var(--text-muted);
 }
 
 .project-count-badge {
   font-size: 11px;
-  color: #64748b;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  background: var(--hover-color);
   padding: 2px 8px;
   border-radius: 10px;
 }
@@ -692,7 +637,7 @@ const calibrationMetrics = [
   justify-content: center;
   padding: 32px 16px;
   font-size: 12px;
-  color: #71717a;
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -713,9 +658,9 @@ const calibrationMetrics = [
 }
 
 .project-item-row:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--hover-color);
   transform: translateX(6px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .project-icon-box {
@@ -724,7 +669,7 @@ const calibrationMetrics = [
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-right: 10px;
   flex-shrink: 0;
 }
@@ -744,18 +689,18 @@ const calibrationMetrics = [
 .project-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: rgb(var(--base-text-color));
   line-height: 1.25;
   transition: color 0.15s ease;
 }
 
 .project-item-row:hover .project-name {
-  color: #38bdf8;
+  color: rgb(var(--primary-color));
 }
 
 .project-path {
   font-size: 11px;
-  color: #787e8f;
+  color: var(--text-muted);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -773,7 +718,7 @@ const calibrationMetrics = [
 
 .project-date {
   font-size: 11.5px;
-  color: #787e8f;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -788,9 +733,9 @@ const calibrationMetrics = [
 }
 
 .tool-mini-btn {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hover-color);
   border: none;
-  color: #cbd5e1;
+  color: var(--text-muted);
   width: 24px;
   height: 24px;
   border-radius: 4px;
@@ -802,18 +747,18 @@ const calibrationMetrics = [
 }
 
 .tool-mini-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: var(--active-color);
+  color: rgb(var(--base-text-color));
 }
 
 .tool-mini-btn.copied-btn {
-  background: rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background: rgb(var(--success-color) / 0.2);
+  color: rgb(var(--success-color));
 }
 
 .tool-mini-btn.delete-btn:hover {
-  background: rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  background: rgb(var(--error-color) / 0.2);
+  color: rgb(var(--error-color));
 }
 
 /* ─── 5. 底部信息栏 ─── */
@@ -826,7 +771,7 @@ const calibrationMetrics = [
   margin-top: 18px;
   padding: 0 4px;
   font-size: 11px;
-  color: #646a78;
+  color: var(--text-muted);
 }
 
 .footer-status-pill {
@@ -839,8 +784,8 @@ const calibrationMetrics = [
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #10b981;
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+  background-color: rgb(var(--success-color));
+  box-shadow: 0 0 6px rgb(var(--success-color) / 0.6);
 }
 
 .footer-version {
@@ -848,16 +793,16 @@ const calibrationMetrics = [
   letter-spacing: 0.2px;
 }
 
-/* 弹窗暗色系风格定制 */
+/* 弹窗主题风格定制 */
 :deep(.proxima-themed-modal) {
-  background-color: #212126 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6) !important;
-  color: #f1f5f9 !important;
+  background-color: rgb(var(--container-bg-color)) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28) !important;
+  color: rgb(var(--base-text-color)) !important;
 }
 
 :deep(.proxima-themed-modal .n-card-header__main) {
-  color: #ffffff !important;
+  color: rgb(var(--base-text-color)) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
 }

@@ -25,7 +25,6 @@ const layoutStore = useWorkbenchLayoutStore()
 
 const activeTab = ref<'problems' | 'logs' | 'output'>('problems')
 const panelHeight = ref<number>(180)
-const isResizing = ref(false)
 const isMaximized = ref(false)
 const previousHeight = ref<number>(180)
 const logsCleared = ref(false)
@@ -89,37 +88,23 @@ function toggleMaximize() {
 </script>
 
 <template>
-  <div class="w-full flex flex-col shrink-0">
+  <div :style="{ display: layoutStore.bottomPanelVisible ? undefined : 'none' }" class="w-full flex flex-col shrink-0">
     <!-- 底部面板显示时可拖拽调节高度 -->
     <ResizeHandle
-      v-show="layoutStore.bottomPanelVisible"
       v-model="panelHeight"
       direction="row"
       :reverse="true"
       :min="100"
       :max="500"
       title="拖拽调节高度"
-      @start="isResizing = true"
-      @end="isResizing = false"
       @resize="handleResize"
     />
 
     <section
-      :style="{
-        height: layoutStore.bottomPanelVisible ? `${panelHeight}px` : '0px',
-        opacity: layoutStore.bottomPanelVisible ? 1 : 0,
-      }"
-      class="z-20 w-full flex flex-col shrink-0 select-none overflow-hidden border-[var(--border-color)] rounded-[var(--theme-radius)] bg-[var(--panel-bg-color)] text-xs"
-      :class="[
-        layoutStore.bottomPanelVisible && 'mb-4px border',
-        !isResizing ? 'transition-[height,opacity] duration-220 ease-[cubic-bezier(0.25,1,0.5,1)]' : '',
-      ]"
+      :style="{ height: `${panelHeight}px` }"
+      class="z-20 w-full flex flex-col shrink-0 select-none overflow-hidden border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-[var(--panel-bg-color)] text-xs"
     >
-      <!-- 内部固定高度容器，防止折叠动画时选项卡与内容挤压变形 -->
-      <div
-        :style="{ height: `${panelHeight - 2}px` }"
-        class="min-h-0 flex flex-col shrink-0 overflow-hidden"
-      >
+      <div class="min-h-0 flex flex-col flex-1 overflow-hidden">
         <NTabs
           v-model:value="activeTab"
           type="line"

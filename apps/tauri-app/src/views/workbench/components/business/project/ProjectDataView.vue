@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ data?: unknown, dataPath?: (string | number)[] }>()
+defineProps<{ revision?: number, data?: unknown, dataPath?: (string | number)[] }>()
 </script>
 
 <template>

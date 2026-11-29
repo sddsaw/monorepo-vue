@@ -13,3 +13,7 @@ export interface PinRow extends PinDraft {
   mapKey?: string
   cells: Record<string, unknown>
 }
+export interface PinRowSelection {
+  kind: 'pin-row'
+  entityId: string
+}

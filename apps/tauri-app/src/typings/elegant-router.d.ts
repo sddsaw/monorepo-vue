@@ -9,7 +9,7 @@ declare module "@elegant-router/types" {
   /**
    * route layout
    */
-  export type RouteLayout = "base" | "blank";
+  export type RouteLayout = "app";
 
   /**
    * route map
@@ -22,6 +22,7 @@ declare module "@elegant-router/types" {
     "500": "/500";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|register|reset-pwd|bind-wechat)?";
+    "maintenance": "/maintenance";
     "project": "/project";
     "redis-devtools": "/redis-devtools";
     "workbench": "/workbench";
@@ -61,6 +62,7 @@ declare module "@elegant-router/types" {
     | "500"
     | "iframe-page"
     | "login"
+    | "maintenance"
     | "project"
     | "redis-devtools"
     | "workbench"
@@ -85,6 +87,7 @@ declare module "@elegant-router/types" {
     | "500"
     | "iframe-page"
     | "login"
+    | "maintenance"
     | "project"
     | "redis-devtools"
     | "workbench"

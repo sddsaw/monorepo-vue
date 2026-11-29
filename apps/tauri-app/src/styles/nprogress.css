@@ -4,7 +4,7 @@
 }
 
 #nprogress .bar {
-  background: var(--primary-color, #646cff);
+  background: rgb(var(--primary-color));
 
   position: fixed;
   z-index: 9999;
@@ -23,8 +23,8 @@
   width: 100px;
   height: 100%;
   box-shadow:
-    0 0 10px var(--primary-color, #646cff),
-    0 0 5px var(--primary-color, #646cff);
+    0 0 10px rgb(var(--primary-color)),
+    0 0 5px rgb(var(--primary-color));
   opacity: 1;
 
   -webkit-transform: rotate(3deg) translate(0px, -4px);
@@ -47,8 +47,8 @@
   box-sizing: border-box;
 
   border: solid 2px transparent;
-  border-top-color: var(--primary-color, #646cff);
-  border-left-color: var(--primary-color, #646cff);
+  border-top-color: rgb(var(--primary-color));
+  border-left-color: rgb(var(--primary-color));
   border-radius: 50%;
 
   -webkit-animation: nprogress-spinner 400ms linear infinite;

@@ -7,31 +7,20 @@
     "setting-outlined"
   ],
   "carbon": [
-    "center-to-fit",
-    "close",
-    "maximize",
-    "subtract",
-    "terminal",
-    "upgrade"
+    "close"
   ],
   "codicon": [
     "ellipsis",
+    "layout-panel",
+    "layout-panel-off",
+    "layout-sidebar-left",
+    "layout-sidebar-left-off",
+    "layout-sidebar-right",
+    "layout-sidebar-right-off",
     "settings-gear"
   ],
   "devicon": [
     "redis"
-  ],
-  "fluent": [
-    "alert-24-regular",
-    "calendar-clock-24-filled",
-    "clipboard-task-24-filled",
-    "code-24-filled",
-    "info-24-filled",
-    "person-chat-24-filled",
-    "person-feedback-24-filled",
-    "ribbon-24-filled",
-    "sparkle-24-filled",
-    "warning-24-filled"
   ],
   "gridicons": [
     "fullscreen",
@@ -64,9 +53,6 @@
     "triangle-alert",
     "workflow"
   ],
-  "majesticons": [
-    "color-swatch-line"
-  ],
   "material-symbols": [
     "hdr-auto",
     "nightlight-rounded",
@@ -98,16 +84,11 @@
   ],
   "ph": [
     "caret-double-left-bold",
-    "caret-double-right-bold",
-    "sign-out",
-    "user-circle"
+    "caret-double-right-bold"
   ],
   "ri": [
     "arrow-down-s-line",
-    "arrow-go-back-line",
-    "arrow-go-forward-line",
     "battery-charge-line",
-    "bug-line",
     "check-line",
     "checkbox-circle-line",
     "checkbox-multiple-blank-line",
@@ -119,7 +100,6 @@
     "cpu-line",
     "delete-bin-line",
     "download-line",
-    "eject-line",
     "equalizer-line",
     "error-warning-line",
     "expand-up-down-line",
@@ -135,7 +115,7 @@
     "folder-shared-line",
     "fullscreen-line",
     "function-line",
-    "git-branch-line",
+    "grid-line",
     "inbox-line",
     "information-line",
     "keyboard-line",
@@ -158,14 +138,12 @@
     "search-line",
     "settings-3-line",
     "sound-module-line",
-    "stop-circle-line",
     "subtract-line",
     "sun-line",
     "table-line",
     "terminal-box-line",
     "test-tube-line",
     "tools-line",
-    "window-line",
     "zoom-in-line",
     "zoom-out-line"
   ],

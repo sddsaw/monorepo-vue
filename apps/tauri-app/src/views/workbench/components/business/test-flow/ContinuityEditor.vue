@@ -4,6 +4,7 @@ defineOptions({
 })
 
 defineProps<{
+  revision?: number
   data?: Record<string, any>
   dataPath?: (string | number)[]
 }>()

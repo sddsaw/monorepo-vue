@@ -4,10 +4,12 @@ import { computed } from 'vue'
 import DefinitionTable from './DefinitionTable.vue'
 
 const props = defineProps<{
-  data: { title: string, type: string, path: string, content: Record<string, unknown>, warnings: string[] }
+  revision?: number
+  data: { title: string, type: string, path: string, content: Record<string, unknown> }
   dataPath?: (string | number)[]
 }>()
 const tables = computed(() => {
+  void props.revision
   const labels: Record<string, string> = { individualPins: 'Individual Pins · 管脚定义', pinGroups: 'Pin Groups · 管脚分组', jobs: 'Jobs · 作业配置', data: props.data.title }
   return Object.entries(props.data.content).filter(([, value]) => Array.isArray(value)).map(([key, value]) => ({
     key,
@@ -15,9 +17,12 @@ const tables = computed(() => {
     rows: (value as unknown[]).map(row => row && typeof row === 'object' && !Array.isArray(row) ? row as Record<string, unknown> : { value: row }),
   }))
 })
-const details = computed(() => Object.entries(props.data.content).filter(([key, value]) =>
-  !Array.isArray(value) && !['metadata', 'version', 'DefFileType'].includes(key),
-))
+const details = computed(() => {
+  void props.revision
+  return Object.entries(props.data.content).filter(([key, value]) =>
+    !Array.isArray(value) && !['metadata', 'version', 'DefFileType'].includes(key),
+  )
+})
 const display = (value: unknown) => value === null ? '—' : typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)
 </script>
 
@@ -36,9 +41,6 @@ const display = (value: unknown) => value === null ? '—' : typeof value === 'o
         只读 · {{ data.type }}
       </NTag>
     </header>
-    <NAlert v-for="warning in data.warnings" :key="warning" type="warning" class="mb-16px">
-      {{ warning }}
-    </NAlert>
     <NDescriptions v-if="details.length" bordered :column="1" size="small" class="mb-24px">
       <NDescriptionsItem v-for="[key, value] in details" :key="key" :label="key">
         <span class="whitespace-pre-wrap break-all font-mono">{{ display(value) }}</span>

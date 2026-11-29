@@ -16,6 +16,7 @@ defineOptions({
 })
 
 const props = defineProps<{
+  revision?: number
   data?: Record<string, any>
   dataPath?: (string | number)[]
 }>()
@@ -24,6 +25,7 @@ const tpStore = useTpStore()
 const filterText = ref('')
 
 const specEntries = computed(() => {
+  void props.revision
   const source = props.data || {}
   const list = Object.entries(source).map(([specKey, val]) => {
     const detail = typeof val === 'object' && val !== null ? val : { val }

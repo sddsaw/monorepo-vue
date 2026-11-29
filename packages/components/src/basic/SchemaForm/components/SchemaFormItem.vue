@@ -17,7 +17,6 @@ const props = defineProps<{
 }>()
 
 const FileUpload = defineAsyncComponent(() => import('../../../business/FileUpload/index.vue'))
-const RichEditor = defineAsyncComponent(() => import('../../RichEditor/index.vue'))
 
 const value = defineModel<any>()
 
@@ -38,7 +37,6 @@ const componentMap = {
   'radio': OptionsRadioGroup,
   'input-number': NInputNumber,
   'time-picker': NTimePicker,
-  'rich-editor': RichEditor,
   'upload': FileUpload,
   'slot': null,
 } as const

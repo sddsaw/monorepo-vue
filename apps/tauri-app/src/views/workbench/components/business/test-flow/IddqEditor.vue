@@ -20,6 +20,7 @@ defineOptions({
 })
 
 const props = defineProps<{
+  revision?: number
   data?: Record<string, any>
   dataPath?: (string | number)[]
 }>()

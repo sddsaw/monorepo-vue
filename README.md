@@ -9,7 +9,6 @@
 ```text
 soybean-admin/
 ├── apps/                  # 应用项目 (Applications)
-│   ├── admin/             # 管理员端后台 (@apps/admin)
 │   └── tauri-app/         # 桌面客户端应用 (@apps/tauri-app)
 ├── packages/              # 共享模块/本地包 (Shared Packages)
 │   ├── components/        # 通用 Vue 组件库 (@sa/components)
@@ -28,7 +27,7 @@ soybean-admin/
 ### 1. 本地开发 (Development)
 启动指定应用的本地开发服务器：
 ```bash
-# 启动管理员端后台 (Web)
+# 启动桌面端 Web 开发服务器
 pnpm dev
 
 # 启动桌面端 (Tauri)

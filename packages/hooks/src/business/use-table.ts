@@ -86,7 +86,7 @@ export default function useTable<ResponseData, ApiData, Column, Pagination exten
     columnChecks.value = defaultChecks.map(col => ({
       ...col,
       checked: checkMap.get(col.key) ?? col.checked,
-      fixed: (fixedMap.get(col.key) !== 'unFixed' ? fixedMap.get(col.key) : undefined) ?? col.fixed,
+      fixed: fixedMap.get(col.key) ?? col.fixed,
     }))
   }
 

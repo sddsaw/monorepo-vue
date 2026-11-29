@@ -105,7 +105,6 @@ export function createViteConfig(options?: CreateViteConfigOptions) {
               const matchRules: [string, string[]][] = [
                 ['vue', ['vue', '@vue', 'vue-router', 'pinia']],
                 ['echarts', ['echarts', 'zrender']],
-                ['ckeditor', ['ckeditor', '@ckeditor']],
                 ['ui', ['naive-ui']],
                 [
                   'vendor-utils',

@@ -9,7 +9,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: '403',
     path: '/403',
-    component: 'layout.base$view.403',
+    component: 'layout.app$view.403',
     meta: {
       title: '无权限',
       constant: true,
@@ -19,7 +19,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: '404',
     path: '/404',
-    component: 'layout.base$view.404',
+    component: 'layout.app$view.404',
     meta: {
       title: '页面不存在',
       constant: true,
@@ -29,7 +29,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: '500',
     path: '/500',
-    component: 'layout.base$view.500',
+    component: 'layout.app$view.500',
     meta: {
       title: '服务器错误',
       constant: true,
@@ -39,7 +39,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'iframe-page',
     path: '/iframe-page/:url',
-    component: 'layout.base$view.iframe-page',
+    component: 'layout.app$view.iframe-page',
     props: true,
     meta: {
       title: '外链页面',
@@ -50,7 +50,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'login',
     path: '/login/:module(pwd-login|register|reset-pwd|bind-wechat)?',
-    component: 'layout.blank$view.login',
+    component: 'layout.app$view.login',
     props: true,
     meta: {
       title: '登录',
@@ -59,9 +59,19 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'maintenance',
+    path: '/maintenance',
+    component: 'layout.app$view.maintenance',
+    meta: {
+      title: '维护校准',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
     name: 'project',
     path: '/project',
-    component: 'layout.blank$view.project',
+    component: 'layout.app$view.project',
     meta: {
       title: '工程首页',
       i18nKey: 'route.project',
@@ -72,7 +82,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'redis-devtools',
     path: '/redis-devtools',
-    component: 'layout.blank$view.redis-devtools',
+    component: 'layout.app$view.redis-devtools',
     meta: {
       title: 'Redis 调试面板',
       constant: true,
@@ -82,7 +92,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'workbench',
     path: '/workbench',
-    component: 'layout.blank$view.workbench',
+    component: 'layout.app$view.workbench',
     meta: {
       title: 'workbench'
     }

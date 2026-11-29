@@ -2,16 +2,16 @@
 import { NSelect } from 'naive-ui'
 import { computed } from 'vue'
 import { themeTabModeOptions } from '@/constants/app'
-import SettingItem from '@/layouts/modules/theme-drawer/components/setting-item.vue'
-import ThemeColor from '@/layouts/modules/theme-drawer/modules/appearance/modules/theme-color.vue'
-import WatermarkSettings from '@/layouts/modules/theme-drawer/modules/general/modules/watermark-settings.vue'
-import ContentSettings from '@/layouts/modules/theme-drawer/modules/layout/modules/content-settings.vue'
-import ThemePreset from '@/layouts/modules/theme-drawer/modules/preset/modules/theme-preset.vue'
 import { $t } from '@/locales'
 import { useThemeStore } from '@/store/modules/theme'
+import ContentSettings from './ContentSettings.vue'
+import SettingItem from './SettingItem.vue'
 import SettingsDisplay from './SettingsDisplay.vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsVisual from './SettingsVisual.vue'
+import ThemeColor from './ThemeColor.vue'
+import ThemePreset from './ThemePreset.vue'
+import WatermarkSettings from './WatermarkSettings.vue'
 
 const themeStore = useThemeStore()
 const tabModeOptions = computed(() => themeTabModeOptions.map(option => ({

@@ -9,7 +9,6 @@ export interface PreparedProject {
   adapter: TPModuleAdapter
   tree: TPTreeNode[]
   documents?: ProjectDocument[]
-  warnings?: string[]
 }
 
 export interface ProjectLoadState {

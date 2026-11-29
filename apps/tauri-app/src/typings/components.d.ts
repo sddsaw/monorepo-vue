@@ -13,7 +13,6 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppProvider: typeof import('@sa/components/business/AppProvider/index.vue')['default']
-    AteInspector: typeof import('./../components/AteInspector/index.vue')['default']
     ButtonIcon: typeof import('@sa/components/basic/ButtonIcon/index.vue')['default']
     ChromeTabs: typeof import('./../components/ChromeTabs/index.vue')['default']
     DarkModeContainer: typeof import('@sa/components/basic/DarkModeContainer/index.vue')['default']
@@ -80,7 +79,6 @@ declare module 'vue' {
 // For TSX support
 declare global {
   const AppProvider: typeof import('@sa/components/business/AppProvider/index.vue')['default']
-  const AteInspector: typeof import('./../components/AteInspector/index.vue')['default']
   const ButtonIcon: typeof import('@sa/components/basic/ButtonIcon/index.vue')['default']
   const ChromeTabs: typeof import('./../components/ChromeTabs/index.vue')['default']
   const DarkModeContainer: typeof import('@sa/components/basic/DarkModeContainer/index.vue')['default']

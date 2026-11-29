@@ -15,6 +15,7 @@ import { useWorkbenchLayoutStore } from '@/store/modules/workbenchLayout'
 import { getTypographyTheme, uiControlSizeCss } from '@/theme/typography'
 import { getMenus } from '@/views/workbench/config/menuConfig'
 import { getToolbarGroups } from '@/views/workbench/config/toolbarConfig'
+import GlobalSearch from './components/GlobalSearch/index.vue'
 import SettingsView from './components/SettingsView.vue'
 
 // 重新导出类型，方便外部直接从组件引入
@@ -236,18 +237,7 @@ watch(
 )
 
 // ─── 5. 中间搜索框逻辑 ───
-const internalSearchKeyword = ref('')
-const isSearching = ref(false)
-const searchInputRef = ref<HTMLInputElement | null>(null)
-const searchTriggerRef = ref<HTMLButtonElement | null>(null)
-
-const currentSearchKeyword = computed({
-  get: () => (props.searchKeyword !== undefined ? props.searchKeyword : internalSearchKeyword.value),
-  set: (val: string) => {
-    internalSearchKeyword.value = val
-    emit('update:searchKeyword', val)
-  },
-})
+const globalSearchRef = ref<InstanceType<typeof GlobalSearch> | null>(null)
 
 const computedSearchPlaceholder = computed(() => {
   if (props.searchPlaceholder)
@@ -257,35 +247,10 @@ const computedSearchPlaceholder = computed(() => {
     : $t('workbench.controls.searchPlaceholderEmpty')
 })
 
-function startSearch() {
-  isSearching.value = true
-  nextTick(() => searchInputRef.value?.focus())
-}
-
-function clearSearch() {
-  currentSearchKeyword.value = ''
-  nextTick(() => (isSearching.value ? searchInputRef.value : searchTriggerRef.value)?.focus())
-}
-
-function handleSearchEsc() {
-  currentSearchKeyword.value = ''
-  isSearching.value = false
-  nextTick(() => searchTriggerRef.value?.focus())
-}
-
-function handleSearchSubmit(event: KeyboardEvent) {
-  if (event.isComposing)
-    return
-  event.preventDefault()
-  isSearching.value = false
-  emit('search', currentSearchKeyword.value)
-  nextTick(() => searchTriggerRef.value?.focus())
-}
-
 function handleGlobalKeydown(e: KeyboardEvent) {
   if (props.showSearch && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
     e.preventDefault()
-    startSearch()
+    globalSearchRef.value?.open()
   }
   if ((e.ctrlKey || e.metaKey) && e.key === ',') {
     e.preventDefault()
@@ -406,58 +371,13 @@ onUnmounted(() => {
 
       <!-- 中列：居中全局搜索框 -->
       <slot name="search">
-        <div
+        <GlobalSearch
           v-if="showSearch"
-          class="titlebar-search min-w-0 flex cursor-text items-center border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-[var(--input-bg-color)] px-8px text-base-text text-ui-14 min-h-ui-28"
-          @click="startSearch"
-        >
-          <SvgIcon icon="ri:search-line" class="mr-8px shrink-0 text-[var(--text-muted)] text-ui-16" />
-
-          <!-- 展示态 -->
-          <button
-            v-if="!isSearching"
-            ref="searchTriggerRef"
-            type="button"
-            :aria-label="$t('common.search')"
-            :aria-keyshortcuts="isMac ? 'Meta+P' : 'Control+P'"
-            :title="currentSearchKeyword || computedSearchPlaceholder"
-            class="min-w-0 flex-1 truncate bg-transparent text-left text-ui-14 min-h-ui-28"
-            :class="currentSearchKeyword ? 'text-base-text' : 'text-[var(--text-muted)]'"
-          >
-            {{ currentSearchKeyword || computedSearchPlaceholder }}
-          </button>
-
-          <!-- 输入态 -->
-          <input
-            v-else
-            ref="searchInputRef"
-            v-model="currentSearchKeyword"
-            type="text"
-            :placeholder="computedSearchPlaceholder"
-            :aria-label="$t('common.search')"
-            class="titlebar-search-input min-w-0 w-full flex-1 border-none bg-transparent text-base-text outline-none text-ui-14 min-h-ui-28"
-            @click.stop
-            @blur="isSearching = false"
-            @keydown.esc.stop="handleSearchEsc"
-            @keydown.enter.stop="handleSearchSubmit"
-          >
-
-          <button
-            v-if="currentSearchKeyword"
-            type="button"
-            class="titlebar-icon-button ml-4px flex shrink-0 items-center justify-center rounded-[var(--theme-radius)] text-[var(--text-muted)] hover:bg-[var(--hover-color)] hover:text-base-text"
-            aria-label="清空搜索"
-            title="清空搜索"
-            @mousedown.prevent
-            @click.stop="clearSearch"
-          >
-            <SvgIcon icon="ri:close-line" class="text-ui-16" />
-          </button>
-
-          <span class="ml-8px shrink-0 select-none border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-layout px-4px text-[var(--text-muted)] font-mono text-ui-12">
-            {{ isMac ? '⌘P' : 'Ctrl+P' }}
-          </span>
-        </div>
+          ref="globalSearchRef"
+          :placeholder="computedSearchPlaceholder"
+          :is-mac="isMac"
+          class="titlebar-search"
+        />
       </slot>
 
       <!-- 右列：工程文件名、面板切换控制器与窗口控制按钮 -->
@@ -468,40 +388,34 @@ onUnmounted(() => {
         <div v-if="showLayoutControls" class="flex shrink-0 items-center gap-8px">
           <!-- 切换主侧边栏 -->
           <ButtonIcon
-            icon="ri:layout-left-line"
+            :icon="layoutStore.sidebarVisible ? 'codicon:layout-sidebar-left' : 'codicon:layout-sidebar-left-off'"
             :tooltip-content="$t('workbench.controls.toggleSidebar')"
             :aria-label="$t('workbench.controls.toggleSidebar')"
             :aria-pressed="layoutStore.sidebarVisible"
             size="small"
-            class="titlebar-icon-button !text-ui-16"
-            :type="layoutStore.sidebarVisible ? 'primary' : 'default'"
-            :class="[layoutStore.sidebarVisible && 'bg-[var(--active-color)]']"
+            class="titlebar-icon-button text-[var(--text-muted)] !text-ui-16 hover:text-base-text"
             @click="layoutStore.toggleSidebar"
           />
 
           <!-- 切换底部面板 -->
           <ButtonIcon
-            icon="ri:layout-bottom-line"
+            :icon="layoutStore.bottomPanelVisible ? 'codicon:layout-panel' : 'codicon:layout-panel-off'"
             :tooltip-content="$t('workbench.controls.toggleBottomPanel')"
             :aria-label="$t('workbench.controls.toggleBottomPanel')"
             :aria-pressed="layoutStore.bottomPanelVisible"
             size="small"
-            class="titlebar-icon-button !text-ui-16"
-            :type="layoutStore.bottomPanelVisible ? 'primary' : 'default'"
-            :class="[layoutStore.bottomPanelVisible && 'bg-[var(--active-color)]']"
+            class="titlebar-icon-button text-[var(--text-muted)] !text-ui-16 hover:text-base-text"
             @click="layoutStore.toggleBottomPanel"
           />
 
           <!-- 切换辅助侧边栏 -->
           <ButtonIcon
-            icon="ri:layout-right-line"
+            :icon="layoutStore.secondarySidebarVisible ? 'codicon:layout-sidebar-right' : 'codicon:layout-sidebar-right-off'"
             :tooltip-content="$t('workbench.controls.toggleSecondarySidebar')"
             :aria-label="$t('workbench.controls.toggleSecondarySidebar')"
             :aria-pressed="layoutStore.secondarySidebarVisible"
             size="small"
-            class="titlebar-icon-button !text-ui-16"
-            :type="layoutStore.secondarySidebarVisible ? 'primary' : 'default'"
-            :class="[layoutStore.secondarySidebarVisible && 'bg-[var(--active-color)]']"
+            class="titlebar-icon-button text-[var(--text-muted)] !text-ui-16 hover:text-base-text"
             @click="layoutStore.toggleSecondarySidebar"
           />
 
@@ -636,22 +550,12 @@ onUnmounted(() => {
   height: v-bind(iconButtonSize);
 }
 
-.titlebar-search-input::placeholder {
-  color: var(--text-muted);
-}
-
-.titlebar-search:focus-within {
-  outline: 2px solid rgb(var(--primary-color));
-  outline-offset: -2px;
-}
-
 .workbench-titlebar :deep(button:focus-visible) {
   outline: 2px solid rgb(var(--primary-color));
   outline-offset: -2px;
 }
 
 /* Preserve a visible selection even when a quaternary button is hovered. */
-.workbench-titlebar :deep(.titlebar-icon-button[aria-pressed='true']),
 .workbench-titlebar :deep(.titlebar-icon-button[aria-expanded='true']) {
   background-color: var(--active-color);
 }

@@ -23,7 +23,6 @@ export type FormComponentType
     | 'input-number'
     | 'time-picker'
     | 'upload'
-    | 'rich-editor'
     | 'slot'
 
 interface FileUploadProps {
@@ -89,13 +88,6 @@ interface ComponentPropsMap {
   'input-number': InputNumberProps
   'time-picker': TimePickerProps
   'upload': FileUploadProps
-  'rich-editor': {
-    placeholder?: string
-    disabled?: boolean
-    minHeight?: string
-    maxHeight?: string
-    obsConfig?: Partial<OBSConfig>
-  }
   'slot': Record<string, unknown>
 }
 

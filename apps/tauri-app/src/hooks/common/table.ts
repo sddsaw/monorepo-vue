@@ -312,7 +312,9 @@ function getColumns<Column extends NaiveUI.TableColumn<any>>(cols: Column[], che
     .map((check) => {
       return {
         ...columnMap.get(check.key),
-        fixed: check.fixed,
+        // `unFixed` belongs to the column-settings UI, not Naive UI's column API.
+        // A truthy invalid value makes virtual columns render as fixed table cells.
+        fixed: check.fixed === 'unFixed' ? undefined : check.fixed,
       } as Column
     })
 

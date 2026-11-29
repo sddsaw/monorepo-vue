@@ -108,26 +108,10 @@ declare namespace Env {
     readonly VITE_PROXY_LOG?: CommonType.YesOrNo
     /** 调试工具唤起的本地编辑器名称 */
     readonly VITE_DEVTOOLS_LAUNCH_EDITOR?: import('vite-plugin-vue-devtools').VitePluginVueDevToolsOptions['launchEditor']
-    /** 火山引擎 TOS 默认存储桶 */
-    readonly VITE_DEFAULT_BUCKET: string
-    /** 火山引擎 TOS AK */
-    readonly VITE_OBS_ACCESS_KEY_ID: string
-    /** 火山引擎 TOS SK */
-    readonly VITE_OBS_SECRET_ACCESS_KEY: string
-    /** 火山引擎 TOS 终端节点 */
-    readonly VITE_OBS_ENDPOINT: string
-    /** Sentry DSN */
-    readonly VITE_SENTRY_DSN?: string
-    /** Umami 网站 ID */
-    readonly VITE_UMAMI_WEBSITE_ID?: string
-    /** Umami 统计脚本 URL */
-    readonly VITE_UMAMI_SCRIPT_URL?: string
     /** Apifox Mock 鉴权 Token */
     readonly VITE_APIFOX_TOKEN?: string
     /** 开发模式下启动时是否自动打开 Redis 调试面板（Y | N） */
     readonly VITE_REDIS_DEVTOOLS_AUTO_OPEN?: CommonType.YesOrNo
-    /** 是否展示工作台底部状态栏（Y | N） */
-    readonly VITE_SHOW_STATUS_BAR?: CommonType.YesOrNo
     /** 是否执行工程关联文件检查，默认 false，仅字符串 true 开启 */
     readonly VITE_VALIDATE_PROJECT_REFERENCES?: 'true' | 'false'
   }

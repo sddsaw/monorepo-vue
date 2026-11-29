@@ -15,7 +15,7 @@ export const ROOT_ROUTE: CustomRoute = {
 const NOT_FOUND_ROUTE: CustomRoute = {
   name: 'not-found',
   path: '/:pathMatch(.*)*',
-  component: 'layout.blank$view.404',
+  component: 'layout.app$view.404',
   meta: {
     title: 'not-found',
     constant: true,

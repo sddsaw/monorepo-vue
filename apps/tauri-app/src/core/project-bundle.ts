@@ -122,7 +122,6 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
   const records = objectRows(config.records, `${configPath}: records`)
   const modules = objectRows(config.subslotModules, `${configPath}: subslotModules`)
   const tree: TPTreeNode[] = []
-  const warnings: string[] = []
   const documents: ProjectDocument[] = [
     { path: path.replace(/\\/g, '/').split('/').pop()!, dataPath: ['manifest'] },
     { path: configPath, dataPath: ['configuration'] },
@@ -160,9 +159,9 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
   ]) group(labels)
 
   const hardware: JsonObject[] = []
-  const hardwareNode = (id: string, label: string, data: JsonObject, note = ''): TPTreeNode => {
+  const hardwareNode = (id: string, label: string, data: JsonObject, note = '', componentKey = 'ProjectHardware'): TPTreeNode => {
     const index = hardware.push({ label, source: configPath, note, values: data }) - 1
-    return { id, label, nodeType: 'file', componentKey: 'ProjectHardware', dataPath: ['hardware', index], icon: projectHardwareIcon(String(data.function ?? data.moduleType ?? data.type ?? '')), children: [] }
+    return { id, label, nodeType: 'file', componentKey, dataPath: ['hardware', index], icon: projectHardwareIcon(String(data.function ?? data.moduleType ?? data.type ?? '')), children: [] }
   }
   const slots = new Set<number>()
   const moduleKeys = new Set<string>()
@@ -173,7 +172,7 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
     slots.add(slot)
     const count = integer(record.subslots, `slot ${slot}: subslots`)
     const type = text(record.type, `slot ${slot}: type`).toUpperCase()
-    const parent = hardwareNode(`slot:${slot}`, `${type}(${slot})`, record)
+    const parent = hardwareNode(`slot:${slot}`, `${type}(${slot})`, record, '', type === 'SITEASSEMBLY' ? 'AteInspector' : 'ProjectHardware')
     const children = modules.filter(m => m.slot === slot)
     for (let subSlot = 0; subSlot < count; subSlot++) {
       const matches = children.filter(m => m.subSlot === subSlot)
@@ -209,14 +208,9 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
     const data = file.data
     const type = text(data.DefFileType, `${filePath}: DefFileType`).toLowerCase()
     const schema = definitionGroups[type]
-    const fileWarnings: string[] = []
     if (schema) {
       for (const key of schema.arrays) objectRows(data[key], `${filePath}: ${key}`)
     }
-    else {
-      fileWarnings.push(`未识别的定义类型 ${type}，以原始数据展示`)
-    }
-    warnings.push(...fileWarnings.map(w => `${filePath}：${w}`))
     documents.push({ path: filePath, dataPath: ['definitions', index, 'content'] })
     group(schema?.groups ?? ['Other Definitions']).children!.push({
       id: `definition:${filePath}`,
@@ -226,7 +220,7 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
       componentKey: type === 'pinmap' ? 'PinTable' : 'ProjectDefinition',
       dataPath: type === 'pinmap' ? ['definitions', index, 'content'] : ['definitions', index],
     })
-    return { path: filePath, title: schema?.title ?? type, type, warnings: fileWarnings, content: data }
+    return { path: filePath, title: schema?.title ?? type, type, content: data }
   })
   group(['Test Conditions', 'Patterns']).children!.push({
     id: 'pattern-tool',
@@ -252,7 +246,6 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
     data,
     tree,
     documents,
-    warnings,
     adapter: { id: 'adapter.proxima-project', name: 'Proxima 工程', match: () => true, buildTree: () => tree },
   }
 }
