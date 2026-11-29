@@ -38,11 +38,11 @@ const mocks = {
 const result = await build({
   stdin: {
     contents: `export * from './src/store/modules/theme/shared.ts';
-      export * from './src/theme/interface-font.ts';
       export * from './src/theme/settings.ts';
       export * from './src/theme/typography.ts';
       export * from './src/theme/presets.ts';
       export * from './src/store/modules/theme/index.ts';
+      export { getHex } from '@sa/color';
       export { createPinia } from 'pinia';
       export { nextTick } from 'vue';`,
     resolveDir: appRoot,
@@ -66,7 +66,7 @@ const result = await build({
 })
 const bundle = path.join(temporary, 'theme.mjs')
 await writeFile(bundle, result.outputFiles[0].text)
-const { restoreInterfaceFont, normalizeInterfaceFont, initThemeSettings, getNaiveTheme, getThemeSurfaceColors, createThemeToken, themeSettings, normalizeFontSize, getUiFontSize, resolveThemePreset, useThemeStore, createPinia, nextTick } = await import(pathToFileURL(bundle).href)
+const { getHex, initThemeSettings, getNaiveTheme, getThemeSurfaceColors, createThemeToken, themeSettings, MIN_FONT_SIZE, MAX_FONT_SIZE, normalizeFontSize, getUiFontSize, resolveThemePreset, useThemeStore, createPinia, nextTick } = await import(pathToFileURL(bundle).href)
 
 beforeEach(() => {
   globalThis.themeTestStorage = new Map()
@@ -92,7 +92,6 @@ function createThemeStoreFixture() {
     createElement: () => ({}),
     head: { appendChild: style => themeStyle = style },
   }
-  globalThis.getComputedStyle = () => ({ fontFamily: variables.get('--wb-interface-font') || 'sans-serif' })
   return { store: useThemeStore(createPinia()), variables, css: () => themeStyle.textContent }
 }
 
@@ -104,26 +103,19 @@ function colors(settings) {
   return { primary: settings.themeColor, ...settings.otherColor, info: settings.isInfoFollowPrimary ? settings.themeColor : settings.otherColor.info }
 }
 
-it('仅有旧配置时使用当前默认值，启动字体不读取旧设置', () => {
-  legacySettings({ interfaceFont: 'noto-serif-sc', theme: 'cursor', themeMode: 'light', borderRadius: 'large' })
+it('仅有旧配置时使用当前默认值', () => {
+  legacySettings({ theme: 'cursor', themeMode: 'light', borderRadius: 'large' })
   assert.deepEqual(initThemeSettings(), themeSettings)
-  const { store, variables } = createThemeStoreFixture()
-  try {
-    restoreInterfaceFont()
-    assert.equal(variables.has('--wb-interface-font'), false)
-  }
-  finally {
-    store.$dispose()
-  }
 })
 
-it('保留内置苹方字体选项并回退未知字体配置', () => {
-  assert.equal(normalizeInterfaceFont('PingFang SC'), 'PingFang SC')
-  assert.equal(normalizeInterfaceFont('unknown font'), 'dbx-default')
-  const { store, variables } = createThemeStoreFixture()
+it('旧缓存中的字体字段被清除，界面统一使用系统字体', () => {
+  globalThis.themeTestStorage.set('themeSettings', { interfaceFont: 'noto-serif-sc', fontSize: 15 })
+  const { store } = createThemeStoreFixture()
   try {
-    store.interfaceFont = 'PingFang SC'
-    assert.match(variables.get('--wb-interface-font'), /Workbench PingFang SC/)
+    assert.equal('interfaceFont' in store, false)
+    assert.equal(store.fontSize, 15)
+    assert.equal(store.naiveTheme.common.fontFamily, 'system-ui, sans-serif')
+    assert.equal('interfaceFont' in globalThis.themeTestStorage.get('themeSettings'), false)
   }
   finally {
     store.$dispose()
@@ -198,13 +190,13 @@ it('明暗主题的文本、数字和选择控件均有边框，保留交互与�
   }
 })
 
-it('旧缓存和非法字号回退默认值，有效数值取整并限制在 12–18', () => {
+it('旧缓存和非法字号回退默认值，有效数值取整并遵守当前字号边界', () => {
   assert.equal(initThemeSettings().fontSize, 14)
   for (const invalid of [undefined, null, '', '18', NaN, Infinity, -Infinity, {}, []]) {
     globalThis.themeTestStorage.set('themeSettings', { fontSize: invalid })
     assert.equal(initThemeSettings().fontSize, 14)
   }
-  for (const [value, expected] of [[0, 12], [11, 12], [12, 12], [14.4, 14], [14.6, 15], [18, 18], [999, 18]]) {
+  for (const [value, expected] of [[0, MIN_FONT_SIZE], [MIN_FONT_SIZE - 1, MIN_FONT_SIZE], [12, 12], [14.4, 14], [14.6, 15], [MAX_FONT_SIZE + 1, MAX_FONT_SIZE], [999, MAX_FONT_SIZE]]) {
     assert.equal(normalizeFontSize(value), expected)
     globalThis.themeTestStorage.set('themeSettings', { fontSize: value })
     assert.equal(initThemeSettings().fontSize, expected)
@@ -212,11 +204,11 @@ it('旧缓存和非法字号回退默认值，有效数值取整并限制在 12�
 })
 
 it('字号边界保留层级且控件高度足够容纳文字，默认值保持原大小', () => {
-  for (const fontSize of [12, 14, 18]) {
+  for (const fontSize of [MIN_FONT_SIZE, 14, MAX_FONT_SIZE]) {
     const settings = { ...structuredClone(themeSettings), fontSize }
     const naive = getNaiveTheme(colors(settings), settings)
-    assert.equal(naive.common.fontSize, `${fontSize}px`)
-    assert.ok(getUiFontSize(11, fontSize) >= 11)
+    assert.equal(naive.common.fontSize, `${getUiFontSize(14, fontSize)}px`)
+    assert.ok(getUiFontSize(12, fontSize) >= 11)
     assert.ok(getUiFontSize(16, fontSize) > getUiFontSize(13, fontSize))
     for (const size of ['Tiny', 'Small', 'Medium', 'Large']) {
       const text = Number.parseFloat(naive.common[`fontSize${size}`])
@@ -229,7 +221,7 @@ it('字号边界保留层级且控件高度足够容纳文字，默认值保持�
 })
 
 const unityPreset = JSON.parse(await readFile(new URL('../src/theme/preset/unity.json', import.meta.url), 'utf8'))
-const defaultPreset = JSON.parse(await readFile(new URL('../src/theme/preset/default.json', import.meta.url), 'utf8'))
+const azirPreset = JSON.parse(await readFile(new URL('../src/theme/preset/azir.json', import.meta.url), 'utf8'))
 
 it('Unity 外观预设保留布局与水印，缓存恢复后仍有独立面板和输入框层次', () => {
   const current = structuredClone(themeSettings)
@@ -268,8 +260,9 @@ it('切换预设或明暗后不残留 Unity 样式，手动编辑不会污染内
   const light = getThemeSurfaceColors(reapplied, false)
   assert.equal(light.input, light.container)
   assert.equal(light.alternate, 'transparent')
-  const reverted = resolveThemePreset(defaultPreset, reapplied, true).settings
-  assert.equal(reverted.tokens.dark.surfaces, undefined)
+  const reverted = resolveThemePreset(azirPreset, reapplied, true).settings
+  assert.equal(reverted.tokens.dark.surfaces.input, undefined)
+  assert.equal(reverted.tokens.dark.surfaces.tabActive, azirPreset.tokens.dark.surfaces.tabActive)
   assert.equal(getThemeSurfaceColors(reverted, true).input, getThemeSurfaceColors(reverted, true).container)
   assert.equal(getThemeSurfaceColors(reverted, true).alternate, 'transparent')
 })
@@ -279,26 +272,22 @@ it('外观模式应用现有预设时保留行为设置，完整预设仍可配�
   current.header.height = 79
   current.page.animate = false
   current.watermark.text = 'custom'
-  const { settings } = resolveThemePreset(defaultPreset, current, true)
+  const { settings } = resolveThemePreset(azirPreset, current, true)
   assert.equal(settings.header.height, 79)
   assert.equal(settings.page.animate, false)
   assert.equal(settings.watermark.text, 'custom')
-  const full = resolveThemePreset(defaultPreset, current).settings
-  assert.equal(full.header.height, defaultPreset.header.height)
+  const full = resolveThemePreset(azirPreset, current).settings
+  assert.equal(full.header.height, themeSettings.header.height)
   for (const key of ['name', 'desc', 'version', 'scope', 'naiveui'])
     assert.equal(key in full, false)
 })
 
-it('字体仅使用统一配置，应用预设不重置字体', () => {
-  legacySettings({ interfaceFont: 'noto-serif-sc', layout: 'compact' })
-  let settings = initThemeSettings()
-  assert.equal(settings.interfaceFont, 'dbx-default')
-  settings.interfaceFont = 'noto-sans-sc'
-  globalThis.themeTestStorage.set('themeSettings', settings)
-  settings = initThemeSettings()
-  assert.equal(settings.interfaceFont, 'noto-sans-sc')
-  for (const preset of [unityPreset, defaultPreset])
-    assert.equal(resolveThemePreset(preset, settings).settings.interfaceFont, 'noto-sans-sc')
+it('预设中的旧字体字段不会进入主题设置，字号仍可通过预设配置', () => {
+  for (const preset of [unityPreset, azirPreset]) {
+    const { settings } = resolveThemePreset({ ...preset, interfaceFont: 'noto-sans-sc', fontSize: 15 }, themeSettings)
+    assert.equal('interfaceFont' in settings, false)
+    assert.equal(settings.fontSize, 15)
+  }
 })
 
 function contrastRatio(a, b) {
@@ -311,12 +300,36 @@ function contrastRatio(a, b) {
   return (high + 0.05) / (low + 0.05)
 }
 
+it('标签状态使用预设配色，切换主色保留背景与主面板颜色', () => {
+  for (const preset of [azirPreset, unityPreset]) {
+    for (const darkMode of [false, true]) {
+      for (const primary of ['#78a878', '#6aa9e9', '#e58832', '#999999']) {
+        const { settings } = resolveThemePreset(preset, themeSettings)
+        settings.themeColor = primary
+        delete settings.tokens.light.colors.primary
+        if (settings.tokens.dark)
+          delete settings.tokens.dark.colors.primary
+        const surface = getThemeSurfaceColors(settings, darkMode)
+        const tokens = darkMode ? settings.tokens.dark.colors : settings.tokens.light.colors
+        assert.equal(surface.container, tokens.container)
+        assert.equal(surface.tabBar, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabBar)
+        assert.equal(surface.tabActive, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabActive)
+        assert.equal(surface.tabHover, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabHover)
+        assert.notEqual(surface.tabActive, surface.tabBar)
+        assert.notEqual(getHex(surface.tabHover), getHex(surface.tabBar))
+        assert.notEqual(getHex(surface.tabHover), getHex(surface.tabActive))
+        assert.ok(contrastRatio(getHex(surface.text), getHex(surface.tabActive)) >= 4.5, JSON.stringify(surface))
+      }
+    }
+  }
+})
+
 it('Unity 明暗主色在 CSS、Naive UI 与跟随主色的信息色中一致，文字和按钮达到 4.5:1', () => {
   const { settings } = resolveThemePreset(unityPreset, themeSettings)
   const { themeTokens, darkThemeTokens } = createThemeToken(colors(settings), settings.tokens, false, settings.isInfoFollowPrimary)
   for (const [dark, tokens, background, theme] of [
-    [false, themeTokens, '#ffffff', lightTheme],
-    [true, darkThemeTokens, '#383838', darkTheme],
+    [false, themeTokens, getHex(getThemeSurfaceColors(settings, false).container), lightTheme],
+    [true, darkThemeTokens, getHex(getThemeSurfaceColors(settings, true).container), darkTheme],
   ]) {
     const naive = getNaiveTheme(colors(settings), settings, undefined, dark)
     assert.equal(naive.common.primaryColor, tokens.colors.primary)
@@ -330,26 +343,30 @@ it('Unity 明暗主色在 CSS、Naive UI 与跟随主色的信息色中一致，
   }
 })
 
-it('字体本地修改会广播和缓存，远端快照更新 DOM 不回声，销毁 Store 注销监听', async () => {
-  globalThis.themeTestStorage.set('themeSettings', { interfaceFont: 'noto-serif-sc' })
+it('字号本地修改会广播和缓存，远端旧字体字段被丢弃且不回声，销毁 Store 注销监听', async () => {
+  globalThis.themeTestStorage.set('themeSettings', { fontSize: 13, interfaceFont: 'noto-serif-sc' })
   const { store, variables } = createThemeStoreFixture()
   try {
-    assert.equal(store.interfaceFont, 'noto-serif-sc')
-    store.interfaceFont = 'noto-sans-sc'
+    assert.equal(store.fontSize, 13)
+    store.setFontSize(15)
     await nextTick()
-    assert.match(variables.get('--wb-interface-font'), /Noto Sans SC/)
-    assert.equal(globalThis.themeTestStorage.get('themeSettings').interfaceFont, 'noto-sans-sc')
+    assert.equal(variables.get('--app-font-size'), '15px')
+    assert.equal(globalThis.themeTestStorage.get('themeSettings').fontSize, 15)
     const message = globalThis.themeTestEvents.at(-1)
     assert.equal(message.name, 'theme:settings')
-    assert.equal(message.value.settings.interfaceFont, 'noto-sans-sc')
+    assert.equal(message.value.settings.fontSize, 15)
+    assert.equal('interfaceFont' in message.value.settings, false)
     const count = globalThis.themeTestEvents.length
-    message.value.settings.interfaceFont = 'noto-serif-sc'
+    message.value.settings.fontSize = 14
+    message.value.settings.interfaceFont = 'noto-sans-sc'
     globalThis.themeTestListeners.get('theme:settings')(message.value)
     await nextTick()
-    assert.equal(store.interfaceFont, 'noto-serif-sc')
-    assert.match(variables.get('--wb-interface-font'), /Noto Serif SC/)
+    assert.equal(store.fontSize, 14)
+    assert.equal(variables.get('--app-font-size'), '14px')
+    assert.equal('interfaceFont' in store, false)
     assert.equal(globalThis.themeTestEvents.length, count)
-    assert.equal(globalThis.themeTestStorage.get('themeSettings').interfaceFont, 'noto-serif-sc')
+    assert.equal(globalThis.themeTestStorage.get('themeSettings').fontSize, 14)
+    assert.equal('interfaceFont' in globalThis.themeTestStorage.get('themeSettings'), false)
   }
   finally {
     store.$dispose()
@@ -363,9 +380,9 @@ it('Store 应用 Unity 后切换明暗和手动改色保持组件、CSS、缓存
     store.applyPreset(unityPreset)
     store.setThemeScheme('light')
     await nextTick()
-    assert.equal(store.themeColors.primary, '#006bb3')
-    assert.equal(store.naiveTheme.common.primaryColor, '#006bb3')
-    assert.match(css(), /--primary-color: 0 107 179/)
+    assert.equal(store.themeColors.primary, '#0062a4')
+    assert.equal(store.naiveTheme.common.primaryColor, '#0062a4')
+    assert.match(css(), /--primary-color: 0 98 164/)
     store.setThemeScheme('dark')
     await nextTick()
     assert.equal(store.themeColors.primary, unityPreset.themeColor)
@@ -376,7 +393,7 @@ it('Store 应用 Unity 后切换明暗和手动改色保持组件、CSS、缓存
     assert.equal(store.naiveTheme.common.primaryColor, '#a855f7')
     assert.equal(globalThis.themeTestStorage.get('themeSettings').tokens.light.colors.primary, undefined)
     store.applyPreset(unityPreset)
-    store.applyPreset(defaultPreset)
+    store.applyPreset(azirPreset)
     await nextTick()
     assert.equal(store.tokens.light.colors.primary, undefined)
   }

@@ -4,10 +4,8 @@ import type { BusinessColumn, BusinessTableConfig, ColumnValue } from '@/core/ta
 import { SvgIcon, TableHeaderOperation } from '@sa/components'
 import { NButton, NDataTable, NInput, NPopconfirm, NSelect } from 'naive-ui'
 import { computed, h, onScopeDispose, shallowRef, watch } from 'vue'
-import BusinessColumnHeader from '@/components/table/BusinessColumnHeader.vue'
 import { isObject, readBusinessColumns, validColumnValue } from '@/core/table-columns'
 import { useNaiveTable, useTableOperate } from '@/hooks/common/table'
-import { useBusinessTableColumns } from '@/hooks/common/table-columns'
 import { useTpStore } from '@/store/modules/tp'
 import PinTableAddDialog from './PinTableAddDialog.vue'
 import PinTableCell from './PinTableCell.vue'
@@ -148,34 +146,7 @@ function addRow(draft: PinDraft, kind: PinKind) {
   store.updateItemField(props.dataPath!, kind, [...existing, { ...defaults, ...draft, pinName: draft.pinName.trim() }])
 }
 
-function applyColumns(columns: BusinessColumn[], added: BusinessColumn) {
-  if (!canEdit.value || !supportsColumns.value)
-    return
-  const path = props.dataPath!
-  const data = source.value as Record<string, unknown>
-  // 保留原始行对象与键，只补充新字段；统一通过 Store 记录修改。
-  for (const row of allRows.value)
-    store.updateItemField(row.path, added.key, added.defaultValue)
-  store.updateItemField(path, 'metadata', { ...(isObject(data.metadata) ? data.metadata : {}), tableColumns: columns })
-}
-
-function renameColumn(key: string, title: string) {
-  if (!canEdit.value || !supportsColumns.value || pinFields.some(field => field.key === key) || !title.trim())
-    return
-  const data = source.value as Record<string, unknown>
-  const columns = fields.value.map(column => column.key === key ? { ...column, title: title.trim() } : column)
-  store.updateItemField(props.dataPath!, 'metadata', { ...(isObject(data.metadata) ? data.metadata : {}), tableColumns: columns })
-}
 const searchOptions = computed(() => [{ label: 'All Columns', value: 'all' }, ...fields.value.map(field => ({ label: field.title, value: field.key }))])
-const { selectedColumn, error: columnError, allowAddColumn, insertColumn, editingColumn } = useBusinessTableColumns({
-  config: () => ({ allowAddColumn: props.tableConfig?.allowAddColumn === true && canEdit.value && supportsColumns.value }),
-  columns: () => {
-    const order = columnChecks.value.map(column => column.key)
-    return [...fields.value].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
-  },
-  rows: () => rawRows.value,
-  apply: applyColumns,
-})
 const pinTypes = ['Input', 'Output', 'I/O', 'Power', 'Ground', 'Analog', 'Digital', 'BIDIR', 'RF']
 
 function renderCell(row: PinRow, column: BusinessColumn) {
@@ -190,7 +161,6 @@ function renderCell(row: PinRow, column: BusinessColumn) {
     options: field === 'type' ? [...new Set([...pinTypes, row.type].filter(Boolean))].map(value => ({ label: value, value })) : column.type === 'boolean' ? [{ label: 'false', value: 'false' }, { label: 'true', value: 'true' }] : undefined,
     onActivate: () => {
       selectedKey.value = row.key
-      selectedColumn.value = field
     },
     onUpdate: (value: ColumnValue) => updateCell(row, field, value),
   })
@@ -205,17 +175,7 @@ const { columns, data: tableRows, scrollX, columnChecks, loading, getData, reloa
     { key: 'number', title: '#', width: 52, align: 'center' },
     ...fields.value.map(field => ({
       key: field.key,
-      title: () => h(BusinessColumnHeader, {
-        column: field,
-        allowAdd: allowAddColumn.value,
-        selected: selectedColumn.value === field.key,
-        editing: editingColumn.value === field.key,
-        canRename: !pinFields.some(column => column.key === field.key),
-        onSelect: () => { selectedColumn.value = field.key },
-        onInsert: (side: 'left' | 'right') => insertColumn(field.key, side),
-        onRename: (title: string) => renameColumn(field.key, title),
-        onFinish: () => { editingColumn.value = undefined },
-      }),
+      title: field.title,
       width: field.key === 'comment' ? 280 : 180,
       render: (row: PinRow) => renderCell(row, field),
     })),
@@ -305,13 +265,10 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
       </template>
     </NDataTable>
     <PinTableAddDialog v-model:show="drawerVisible" @submit="submitAdd" />
-    <p v-if="columnError" role="alert" class="mt-8px text-error">
-      {{ columnError }}
-    </p>
   </section>
 </template>
 
-<style scoped>
+<!-- <style scoped>
 .pin-table-editor :deep(.n-data-table-td) { padding: 0; }
 .pin-table-editor :deep(.pin-row-selected .n-data-table-td) {
   background-color: var(--n-td-color-checked);
@@ -319,4 +276,4 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
 .pin-table-editor :deep(.pin-row-selected .n-data-table-td:first-child) {
   box-shadow: inset 3px 0 0 rgb(var(--primary-color));
 }
-</style>
+</style> -->

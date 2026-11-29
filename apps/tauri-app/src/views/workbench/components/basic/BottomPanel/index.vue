@@ -10,7 +10,7 @@ import {
   NTooltip,
 } from 'naive-ui'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import ResizeHandle from '@/components/common/ResizeHandle.vue'
+import ResizeHandle from '@/components/ResizeHandle/index.vue'
 import { useTpStore } from '@/store/modules/tp'
 import { useWorkbenchLayoutStore } from '@/store/modules/workbenchLayout'
 import OutputTerminal from './components/OutputTerminal.vue'

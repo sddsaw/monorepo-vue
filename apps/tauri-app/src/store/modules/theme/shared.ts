@@ -3,19 +3,25 @@ import { addColorAlpha, getColorPalette, getPaletteColorByNumber, getRgb } from 
 import { toggleHtmlClass } from '@sa/utils'
 import { defu } from 'defu'
 import { DARK_CLASS } from '@/constants/app'
-import { normalizeInterfaceFont } from '@/theme/interface-font'
 import { overrideThemeSettings, themeSettings } from '@/theme/settings'
 import { getTypographyTheme, normalizeFontSize } from '@/theme/typography'
 import { themeVars } from '@/theme/vars'
 import { localStg } from '@/utils/storage'
 
+/** 仅保留当前支持的设置，避免旧缓存或旧窗口重新带入已删除的字段。 */
+export function normalizeThemeSettings(value: Partial<App.Theme.ThemeSetting> | null) {
+  const supported = Object.fromEntries(
+    Object.entries(value ?? {}).filter(([key]) => Object.hasOwn(themeSettings, key)),
+  ) as Partial<App.Theme.ThemeSetting>
+  const settings = defu(supported, overrideThemeSettings, themeSettings)
+  settings.fontSize = normalizeFontSize(settings.fontSize)
+  return settings
+}
+
 /** Init theme settings */
 export function initThemeSettings() {
   // 用户设置在开发、生产和新版本中均优先，默认配置只补齐新增字段。
-  const settings = defu(localStg.get('themeSettings'), overrideThemeSettings, themeSettings)
-  settings.fontSize = normalizeFontSize(settings.fontSize)
-  settings.interfaceFont = normalizeInterfaceFont(settings.interfaceFont)
-  return settings
+  return normalizeThemeSettings(localStg.get('themeSettings'))
 }
 
 /**
@@ -243,6 +249,9 @@ export function getThemeSurfaceColors(settings: App.Theme.ThemeSetting, darkMode
   const text = colors['base-text']
   const surfaces = { ...light.surfaces, ...(darkMode ? dark?.surfaces : {}) }
   return {
+    tabBar: surfaces.tabBar ?? colors.layout,
+    tabActive: surfaces.tabActive ?? colors.container,
+    tabHover: surfaces.tabHover ?? surfaces.hover ?? addColorAlpha(text, 0.08),
     container: colors.container,
     layout: colors.layout,
     text,
@@ -278,7 +287,7 @@ export function getNaiveTheme(
     common: {
       ...getTypographyTheme(settings.fontSize),
       ...getNaiveThemeColors(modeColors, settings.recommendColor, darkMode),
-      fontFamily: 'var(--wb-interface-font, var(--wb-default-interface-font))',
+      fontFamily: 'system-ui, sans-serif',
       bodyColor: surface.layout,
       cardColor: surface.container,
       modalColor: surface.container,

@@ -2,7 +2,6 @@
 import { SvgIcon } from '@sa/components'
 import { useEventListener } from '@vueuse/core'
 import { computed, onMounted, ref } from 'vue'
-import AppUpdaterModal from '@/components/AppUpdaterModal.vue'
 import { isMacOS, isTauri } from '@/plugins/tauri'
 import {
   closeCurrentWindow,
@@ -16,7 +15,6 @@ defineOptions({
   name: 'DesktopTools',
 })
 
-const updaterModalRef = ref<InstanceType<typeof AppUpdaterModal> | null>(null)
 const isMaximized = ref(false)
 
 const isMac = computed(() => isMacOS())
@@ -64,14 +62,6 @@ onMounted(() => {
 
 <template>
   <div class="flex-y-center gap-4px">
-    <!-- 桌面检查更新 -->
-    <ButtonIcon
-      tooltip-content="检查客户端版本更新"
-      @click="updaterModalRef?.checkUpdate()"
-    >
-      <SvgIcon icon="carbon:upgrade" class="text-[#646cff] text-ui-18" />
-    </ButtonIcon>
-
     <!-- 在文件管理器中打开本地滚动日志 -->
     <ButtonIcon
       tooltip-content="在系统文件管理器中查看日志"
@@ -107,9 +97,6 @@ onMounted(() => {
         <SvgIcon icon="carbon:close" class="text-sm" />
       </button>
     </div>
-
-    <!-- 自动更新弹窗 -->
-    <AppUpdaterModal ref="updaterModalRef" />
   </div>
 </template>
 

@@ -12,14 +12,12 @@ const { formRef, validate } = useNaiveForm()
 
 interface FormModel {
   phone: string
-  code: string
   password: string
   confirmPassword: string
 }
 
 const model: FormModel = reactive({
   phone: '',
-  code: '',
   password: '',
   confirmPassword: '',
 })
@@ -47,9 +45,6 @@ async function handleSubmit() {
   <NForm ref="formRef" :model="model" :rules="rules" size="large" :show-label="false" @keyup.enter="handleSubmit">
     <NFormItem path="phone">
       <NInput v-model:value="model.phone" placeholder="请输入手机号" />
-    </NFormItem>
-    <NFormItem path="code">
-      <NInput v-model:value="model.code" placeholder="请输入验证码" />
     </NFormItem>
     <NFormItem path="password">
       <NInput

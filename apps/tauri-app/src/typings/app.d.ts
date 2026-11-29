@@ -23,8 +23,6 @@ declare namespace App {
       themeRadius: number
       /** Global base font size, 12–18 px */
       fontSize: number
-      /** 界面字体随主题设置持久化、跨窗口同步；预设保留个人字体。 */
-      interfaceFont: string
       /** Other color */
       otherColor: OtherColor
       /** Whether info color is followed by the primary color */
@@ -179,7 +177,7 @@ declare namespace App {
       colors: ThemeSettingTokenColor
       boxShadow: ThemeSettingTokenBoxShadow
       /** 可选的表面细分；缺省时沿用原主题的派生颜色。 */
-      surfaces?: Partial<Record<'panel' | 'toolbar' | 'input' | 'border' | 'hover' | 'muted' | 'alternate', string>>
+      surfaces?: Partial<Record<'panel' | 'toolbar' | 'input' | 'border' | 'hover' | 'muted' | 'alternate' | 'tabBar' | 'tabActive' | 'tabHover', string>>
     }
 
     type ThemeTokenColor = ThemePaletteColor & ThemeSettingTokenColor

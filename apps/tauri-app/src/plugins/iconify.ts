@@ -1,5 +1,5 @@
 import { addCollection } from '@iconify/vue/offline'
-import { ateIcons } from '@/assets/icons/ate'
+import { ateIcons } from './ate-icons'
 import localIcons from './local-icons.json'
 
 type LocalIconCollection = Parameters<typeof addCollection>[0]

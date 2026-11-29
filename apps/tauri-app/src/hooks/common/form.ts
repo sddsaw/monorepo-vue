@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
-import { REG_CODE_SIX, REG_EMAIL, REG_PHONE, REG_PWD, REG_USER_NAME } from '@sa/utils'
+import { REG_EMAIL, REG_PHONE, REG_PWD, REG_USER_NAME } from '@sa/utils'
 import { toValue } from 'vue'
 
 export { useNaiveForm } from '@sa/hooks'
@@ -21,11 +21,6 @@ export function useFormRules() {
       message: '密码格式不正确，6-18位字符，包含字母、数字、下划线',
       trigger: 'change',
     },
-    code: {
-      pattern: REG_CODE_SIX,
-      message: '验证码格式不正确',
-      trigger: 'change',
-    },
     email: {
       pattern: REG_EMAIL,
       message: '邮箱格式不正确',
@@ -37,7 +32,6 @@ export function useFormRules() {
     userName: [createRequiredRule('请输入用户名'), patternRules.userName],
     phone: [createRequiredRule('请输入手机号'), patternRules.phone],
     pwd: [createRequiredRule('请输入密码'), patternRules.pwd],
-    code: [createRequiredRule('请输入验证码'), patternRules.code],
     email: [createRequiredRule('请输入邮箱'), patternRules.email],
   } satisfies Record<string, App.Global.FormRule[]>
 

@@ -1,5 +1,4 @@
-import { logger } from '../../plugins/logger'
-import { isTauri } from '../../plugins/tauri'
+import { isTauri, logger } from '../../plugins/tauri'
 
 export type IpcErrorCode = 'WINDOW_ERROR' | 'IO_ERROR' | 'URL_ERROR' | 'CUSTOM_ERROR'
 

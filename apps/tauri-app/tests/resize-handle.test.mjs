@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { compileScript, parse } from 'vue/compiler-sfc'
 
-const source = readFileSync(new URL('../src/components/common/ResizeHandle.vue', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../src/components/ResizeHandle/index.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
 const script = compileScript(descriptor, { id: 'resize-handle-test' })
 const { outputText } = ts.transpileModule(script.content, {

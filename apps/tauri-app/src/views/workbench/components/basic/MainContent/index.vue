@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { WbTabItem } from '@/store/modules/tp'
 import { computed } from 'vue'
-import ComponentErrorBoundary from '@/components/common/ComponentErrorBoundary.vue'
-import FallbackJsonView from '@/components/common/FallbackJsonView.vue'
-import { TP_COMPONENTS } from '@/constants/tpRegistry'
 import { useTpStore } from '@/store/modules/tp'
+import { TP_COMPONENTS } from '@/views/workbench/constants/tpRegistry'
+import ComponentErrorBoundary from '../ComponentErrorBoundary.vue'
+import FallbackJsonView from '../FallbackJsonView.vue'
 
 defineOptions({
   name: 'MainContent',

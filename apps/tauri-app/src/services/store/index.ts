@@ -1,6 +1,5 @@
 import type { LazyStore } from '@tauri-apps/plugin-store'
-import { logger } from '../../plugins/logger'
-import { isTauri } from '../../plugins/tauri'
+import { isTauri, logger } from '../../plugins/tauri'
 
 const STORE_FILENAME = 'settings.json'
 

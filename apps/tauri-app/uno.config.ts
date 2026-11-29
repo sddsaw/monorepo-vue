@@ -13,7 +13,7 @@ export default defineConfig({
   theme: {
     ...themeVars,
     fontFamily: {
-      sans: 'var(--wb-interface-font, var(--wb-default-interface-font))',
+      sans: 'system-ui, sans-serif',
     },
     fontSize: {
       'xs': [uiFontSizeCss(12), '1.5'],

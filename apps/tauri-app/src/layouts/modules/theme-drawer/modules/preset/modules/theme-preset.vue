@@ -33,13 +33,7 @@ const presets = computed(() => Object.entries(presetModules)
       desc: hasTranslation(descKey) ? $t(descKey) : preset.desc,
     }
   })
-  .sort((a, b) => {
-    if (a.id === 'default')
-      return -1
-    if (b.id === 'default')
-      return 1
-    return a.preset.name.localeCompare(b.preset.name)
-  }))
+  .sort((a, b) => a.id.localeCompare(b.id)))
 
 function applyPreset(preset: ThemePreset) {
   themeStore.applyPreset(preset, props.appearanceOnly)

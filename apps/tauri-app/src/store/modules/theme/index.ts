@@ -6,7 +6,6 @@ import { defineStore } from 'pinia'
 import { computed, effectScope, onScopeDispose, ref, toRefs, watch } from 'vue'
 import { SetupStoreId } from '@/enum'
 import { emitAppEvent, listenAppEvent } from '@/services/events'
-import { applyInterfaceFont, normalizeInterfaceFont } from '@/theme/interface-font'
 import { resolveThemePreset } from '@/theme/presets'
 import { themeSettings } from '@/theme/settings'
 import { normalizeFontSize } from '@/theme/typography'
@@ -19,6 +18,7 @@ import {
   getNaiveTheme,
   getThemeSurfaceColors,
   initThemeSettings,
+  normalizeThemeSettings,
   toggleAuxiliaryColorModes,
   toggleCssDarkMode,
 } from './shared'
@@ -265,12 +265,13 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   let unlistenTheme: (() => void) | undefined
 
   listenAppEvent('theme:settings', (value) => {
-    const incoming = JSON.stringify(value)
+    const normalized = { settings: normalizeThemeSettings(value.settings), overrides: value.overrides }
+    const incoming = JSON.stringify(normalized)
     if (incoming === snapshot.value)
       return
     syncedSnapshot = incoming
-    Object.assign(settings.value, value.settings, { fontSize: normalizeFontSize(value.settings.fontSize) })
-    naiveThemeOverrides.value = value.overrides
+    Object.assign(settings.value, normalized.settings)
+    naiveThemeOverrides.value = normalized.overrides
   }).then((unlisten) => {
     if (disposed)
       unlisten()
@@ -287,16 +288,11 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   // watch store
   scope.run(() => {
-    // 字体和字号共用主题快照；本地修改与远端事件走同一个 DOM 更新入口。
-    watch(() => settings.value.interfaceFont, (value) => {
-      const font = normalizeInterfaceFont(value)
-      if (font !== value)
-        settings.value.interfaceFont = font
-      applyInterfaceFont(font)
-    }, { immediate: true, flush: 'sync' })
-
     watch(surfaceColors, (surface) => {
       const vars = {
+        '--tab-bar-bg-color': surface.tabBar,
+        '--tab-active-bg-color': surface.tabActive,
+        '--tab-hover-bg-color': surface.tabHover,
         '--text-muted': surface.muted,
         '--border-color': surface.border,
         '--hover-color': surface.hover,

@@ -100,18 +100,6 @@ const local: Schema = {
         title: 'Theme Presets',
         apply: 'Apply',
         applySuccess: 'Preset applied successfully',
-        default: {
-          name: 'Default Preset',
-          desc: 'Default theme preset with balanced settings',
-        },
-        dark: {
-          name: 'Dark Preset',
-          desc: 'Dark theme preset for night time usage',
-        },
-        compact: {
-          name: 'Compact Preset',
-          desc: 'Compact layout preset for small screens',
-        },
         azir: {
           name: 'Azir\'s Preset',
           desc: 'It is a cold and elegant preset that Azir likes',
@@ -743,7 +731,6 @@ const local: Schema = {
       runDrc: 'Run DRC Validation',
       tools: 'Tools',
       hardwareCheck: 'Hardware Self-Check',
-      iframeDemo: 'Iframe Demo',
       channelMap: 'Channel Map Configuration',
       help: 'Help',
       preferences: 'Preferences',
@@ -792,8 +779,6 @@ const local: Schema = {
       languageDesc: 'Primary display language for UI',
       zoom: 'Interface Zoom',
       zoomDesc: 'Global UI scale factor',
-      interfaceFont: 'Interface Font',
-      interfaceFontDesc: 'Default font for menus and controls',
       fontSize: 'Interface font size',
       fontSizeDesc: 'Base size {min}–{max}px, default {default}px. Layout adapts to text.',
       resetFontSize: 'Reset size',

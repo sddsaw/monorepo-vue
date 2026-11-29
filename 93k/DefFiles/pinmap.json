@@ -21,7 +21,7 @@
       "id": "grp-001",
       "groupName": "DQ",
       "pinName": "DQ0",
-      "type": "I/O",
+      "type": "Input",
       "comment": ""
     }
   ]

@@ -4,47 +4,52 @@ import type {
   RedisOutgoingMessage,
   RedisPushMessage,
 } from './types'
-import { logger } from '../../plugins/logger'
-import { getCurrentWindowLabel } from '../../plugins/tauri'
-import { emitAppEvent, listenAppEvent } from '../../services/events'
+import { getCurrentWindowLabel, logger } from '@/plugins/tauri'
+import { emitAppEvent, listenAppEvent } from '@/services/events'
 
-/** 流量记录器：由 RedisClient 在收发节点调用 */
+/** 流量记录器：由 RedisClient 在请求发送、响应结算、服务端推送节点调用 */
 export interface RedisTrafficRecorder {
   onRequest: (message: RedisOutgoingMessage) => void
   onSettle: (requestId: string, result: RedisFlatResponse<unknown>) => void
   onPush: (message: RedisPushMessage) => void
 }
 
-/** 每个窗口最多保留的记录条数，超出丢弃最早的 */
+/** 内存中最多保留的记录数，防止长时间运行内存无限增长 */
 const MAX_ROWS = 1000
 
+/** 淘汰 Map 中最早插入的一条记录，将容量控制在 MAX_ROWS 以内 */
+function evictOldest<K, V>(map: Map<K, V>, maxSize = MAX_ROWS) {
+  if (map.size <= maxSize)
+    return
+  const oldestKey = map.keys().next().value
+  if (oldestKey !== undefined)
+    map.delete(oldestKey)
+}
+
 /**
- * 开发模式记录器：记录完整收发内容并广播给调试面板窗口
+ * 开发模式记录器：缓存完整请求/响应载荷并实时广播至调试面板窗口
  *
- * TODO: Rust 侧完成后，数据源改为 Rust emit 的 `redis://devtools` 事件（可看到全部窗口的真实流量），面板 UI 无需改动
+ * TODO: Rust 侧完成后，数据源改为 Rust emit 的 `redis://devtools` 事件，面板 UI 无需改动
  */
 function createDevRecorder(): RedisTrafficRecorder {
   const rows = new Map<string, RedisDevtoolsRow>()
   let source = 'main'
   let pushSeq = 0
 
-  getCurrentWindowLabel().then((label) => {
+  void getCurrentWindowLabel().then((label) => {
     source = label
   })
 
-  // 调试面板打开时请求历史记录
+  // 响应调试面板打开时主动拉取的全量快照请求
   listenAppEvent('redis-devtools:sync', () => {
     void emitAppEvent('redis-devtools:snapshot', { source, rows: [...rows.values()] })
   }).catch(() => {})
 
   function upsert(row: RedisDevtoolsRow) {
+    // 先删后插以刷新 Map 插入顺序，确保淘汰时移除最久未更新的条目
     rows.delete(row.key)
     rows.set(row.key, row)
-    if (rows.size > MAX_ROWS) {
-      const oldestKey = rows.keys().next().value
-      if (oldestKey !== undefined)
-        rows.delete(oldestKey)
-    }
+    evictOldest(rows)
     void emitAppEvent('redis-devtools:row', row)
   }
 
@@ -73,14 +78,15 @@ function createDevRecorder(): RedisTrafficRecorder {
       })
     },
     onPush(message) {
+      const now = Date.now()
       pushSeq += 1
       upsert({
-        key: `push-${Date.now()}-${pushSeq}`,
+        key: `push-${now}-${pushSeq}`,
         kind: 'push',
         name: message.topic,
         source,
         status: 'success',
-        startedAt: Date.now(),
+        startedAt: now,
         response: message.data,
       })
     },
@@ -88,8 +94,8 @@ function createDevRecorder(): RedisTrafficRecorder {
 }
 
 /**
- * 生产模式记录器：只写摘要到日志文件（不含参数与返回数据，避免敏感信息落盘）
- * 失败详情已由 RedisClient 以 warn 级别记录
+ * 生产模式记录器：仅记录 RPC 耗时与状态摘要到日志（不落盘参数与响应体，避免泄露敏感数据）
+ * 失败详情已由 RedisClient 以 warn 级别单独记录
  */
 function createProdRecorder(): RedisTrafficRecorder {
   const pending = new Map<string, { method: string, startedAt: number }>()
@@ -97,6 +103,8 @@ function createProdRecorder(): RedisTrafficRecorder {
   return {
     onRequest(message) {
       pending.set(message.requestId, { method: message.method, startedAt: message.timestamp })
+      // 防止异常断连导致未结算请求长期滞留内存
+      evictOldest(pending)
     },
     onSettle(requestId, result) {
       const item = pending.get(requestId)
@@ -110,6 +118,7 @@ function createProdRecorder(): RedisTrafficRecorder {
   }
 }
 
+/** 按运行环境创建对应的 Redis 流量记录器 */
 export function createTrafficRecorder(): RedisTrafficRecorder {
   return import.meta.env.DEV ? createDevRecorder() : createProdRecorder()
 }

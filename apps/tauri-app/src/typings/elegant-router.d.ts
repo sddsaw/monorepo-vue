@@ -21,7 +21,7 @@ declare module "@elegant-router/types" {
     "404": "/404";
     "500": "/500";
     "iframe-page": "/iframe-page/:url";
-    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
+    "login": "/login/:module(pwd-login|register|reset-pwd|bind-wechat)?";
     "project": "/project";
     "redis-devtools": "/redis-devtools";
     "workbench": "/workbench";

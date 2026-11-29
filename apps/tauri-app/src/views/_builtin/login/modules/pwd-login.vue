@@ -96,9 +96,6 @@ async function handleAccountLogin(account: Account) {
         {{ '确认' }}
       </NButton>
       <div class="flex-y-center justify-between gap-12px">
-        <NButton class="flex-1" block @click="toggleLoginModule('code-login')">
-          {{ loginModuleRecord['code-login'] }}
-        </NButton>
         <NButton class="flex-1" block @click="toggleLoginModule('register')">
           {{ loginModuleRecord.register }}
         </NButton>

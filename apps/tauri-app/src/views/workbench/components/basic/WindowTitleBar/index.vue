@@ -6,14 +6,13 @@ import { SvgIcon } from '@sa/components'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { NButton, NDropdown, NTooltip } from 'naive-ui'
 import { computed, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import ProximaLogo from '@/components/common/ProximaLogo.vue'
+import ProximaLogo from '@/components/ProximaLogo/index.vue'
 import { $t } from '@/locales'
 import { isTauri } from '@/plugins/tauri'
 import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
 import { useWorkbenchLayoutStore } from '@/store/modules/workbenchLayout'
 import { getTypographyTheme, uiControlSizeCss } from '@/theme/typography'
-import { openIframeDemo } from '@/views/workbench/config/iframeDemo'
 import { getMenus } from '@/views/workbench/config/menuConfig'
 import { getToolbarGroups } from '@/views/workbench/config/toolbarConfig'
 import SettingsView from './components/SettingsView.vue'
@@ -231,7 +230,7 @@ function remeasureMenus() {
 }
 
 watch(
-  [() => activeMenus.value, () => themeStore.fontSize, () => themeStore.interfaceFont],
+  [() => activeMenus.value, () => themeStore.fontSize],
   remeasureMenus,
   { deep: true },
 )
@@ -563,12 +562,6 @@ onUnmounted(() => {
     <!-- 第二行：快捷工具栏 -->
     <slot name="toolbar">
       <div v-if="showToolbar" class="titlebar-tools flex items-center justify-between gap-16px border-t border-[var(--border-color)] bg-[var(--toolbar-bg-color)] px-12px py-2px min-h-ui-32">
-        <NButton size="small" class="shrink-0" @click="openIframeDemo">
-          <template #icon>
-            <SvgIcon icon="ri:window-line" class="text-ui-16" />
-          </template>
-          {{ $t('workbench.menu.iframeDemo') }}
-        </NButton>
         <!-- 工具按钮分组 -->
         <div class="min-w-0 flex flex-1 items-center overflow-x-auto">
           <template v-for="(group, gIndex) in activeToolbarGroups" :key="group.key">
@@ -627,6 +620,10 @@ onUnmounted(() => {
 
 .titlebar-main {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.titlebar-actions {
+  grid-column: 3;
 }
 
 .titlebar-search {

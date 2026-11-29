@@ -30,16 +30,6 @@ const languageOptions: SelectOption[] = [
   { label: '简体中文', value: 'zh-CN' },
   { label: 'English', value: 'en-US' },
 ]
-
-const interfaceFontOptions: SelectOption[] = [
-  { label: 'DBX Default', value: 'dbx-default' },
-  { label: 'System Default', value: 'system-default' },
-  { label: '思源宋体 · Noto Serif SC', value: 'noto-serif-sc' },
-  { label: '思源黑体 · Noto Sans SC', value: 'noto-sans-sc' },
-  { label: 'Inter, system-ui', value: 'Inter' },
-  { label: '苹方 · PingFang SC（内置）', value: 'PingFang SC' },
-  { label: 'Segoe UI, Roboto', value: 'Segoe UI' },
-]
 </script>
 
 <template>
@@ -93,25 +83,6 @@ const interfaceFontOptions: SelectOption[] = [
 
     <div class="h-[1px] w-full bg-[var(--hover-color)]" />
 
-    <!-- 界面字体 -->
-    <div class="settings-row flex items-center justify-between gap-4 py-4px">
-      <div>
-        <div class="text-base-text font-medium text-ui-13">
-          {{ $t('workbench.settings.interfaceFont') }}
-        </div>
-        <div class="text-[var(--text-muted)] text-ui-12">
-          {{ $t('workbench.settings.interfaceFontDesc') }}
-        </div>
-      </div>
-      <NSelect
-        v-model:value="themeStore.interfaceFont"
-        :options="interfaceFontOptions"
-        :aria-label="$t('workbench.settings.interfaceFont')"
-        size="small"
-        class="w-200px"
-      />
-    </div>
-    <div class="h-[1px] w-full bg-[var(--hover-color)]" />
     <FontSizeSetting :value="themeStore.fontSize" @update:value="themeStore.setFontSize" />
   </SettingsSection>
 </template>

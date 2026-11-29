@@ -100,18 +100,6 @@ const local: Schema = {
         title: '主题预设',
         apply: '应用',
         applySuccess: '预设应用成功',
-        default: {
-          name: '默认预设',
-          desc: 'Soybean 默认主题预设',
-        },
-        dark: {
-          name: '暗色预设',
-          desc: '适用于夜间使用的暗色主题预设',
-        },
-        compact: {
-          name: '紧凑型',
-          desc: '适用于小屏幕的紧凑布局预设',
-        },
         azir: {
           name: 'Azir的预设',
           desc: '是 Azir 比较喜欢的莫兰迪色系冷淡风',
@@ -739,7 +727,6 @@ const local: Schema = {
       runDrc: '执行 DRC 校验',
       tools: '工具',
       hardwareCheck: '机台硬件自检',
-      iframeDemo: 'Iframe 演示',
       channelMap: '通道映射配置',
       help: '帮助',
       preferences: '首选项设置',
@@ -788,8 +775,6 @@ const local: Schema = {
       languageDesc: '界面文案的主要展示语言',
       zoom: '界面缩放',
       zoomDesc: '整体视口渲染倍率',
-      interfaceFont: '界面主字体',
-      interfaceFontDesc: '菜单与按钮的展示字体',
       fontSize: '界面字号',
       fontSizeDesc: '基础字号 {min}–{max}px，默认 {default}px，布局随文字适配',
       resetFontSize: '恢复默认',

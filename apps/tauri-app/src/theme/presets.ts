@@ -30,8 +30,7 @@ export function resolveThemePreset(preset: ThemePreset, current: App.Theme.Theme
   const keys = appearanceOnly || preset.scope === 'appearance'
     ? appearanceKeys
     : Object.keys(themeSettings) as (keyof App.Theme.ThemeSetting)[]
-  // 字体属于个人偏好，完整布局预设也不覆盖它。
-  const changes = Object.fromEntries(keys.filter(key => key !== 'interfaceFont').map(key => [key, merged[key]]))
+  const changes = Object.fromEntries(keys.map(key => [key, merged[key]]))
 
   // 设置是可序列化数据；复制嵌套值，避免修改响应式设置时污染 JSON 预设或默认值。
   return {

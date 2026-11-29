@@ -4,7 +4,7 @@
   "version": "2.3.1",
   "identifier": "com.soybean.tauriapp",
   "build": {
-    "beforeDevCommand": "pnpm run dev",
+    "beforeDevCommand": "pnpm exec turbo run dev --filter=@apps/tauri-app --ui=stream",
     "devUrl": "http://localhost:9530",
     "beforeBuildCommand": "pnpm run build",
     "frontendDist": "../dist"

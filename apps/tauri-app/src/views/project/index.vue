@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { SvgIcon } from '@sa/components'
 import { NButton, NInput, NModal, NSelect, NTag, NTooltip } from 'naive-ui'
-import { ref } from 'vue'
-import ProximaLogo from '@/components/common/ProximaLogo.vue'
-import { useProjectNavigation } from '@/hooks/business/project'
+import { defineAsyncComponent, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import ProximaLogo from '@/components/ProximaLogo/index.vue'
 import { isTauri } from '@/plugins/tauri'
 import { useTpStore } from '@/store/modules/tp'
 import WindowTitleBar from '@/views/workbench/components/basic/WindowTitleBar/index.vue'
@@ -12,8 +12,27 @@ defineOptions({
   name: 'ProjectView',
 })
 
+const AteInspector = defineAsyncComponent(() => import('@/components/AteInspector/index.vue'))
+const showAteInspector = ref(false)
+
+const router = useRouter()
 const tpStore = useTpStore()
-const { openProject, openProjectDirectory } = useProjectNavigation()
+
+async function openProject(path?: string) {
+  const loaded = path === undefined
+    ? await tpStore.chooseAndOpenFile()
+    : await tpStore.openRecentProject(path)
+
+  if (loaded) {
+    await router.push({ name: 'workbench' })
+  }
+}
+
+async function openProjectDirectory() {
+  if (await tpStore.chooseAndOpenDirectory()) {
+    await router.push({ name: 'workbench' })
+  }
+}
 
 // ─── 弹窗控制状态 ───
 const showNewProjectModal = ref(false)
@@ -101,6 +120,13 @@ const calibrationMetrics = [
             </p>
           </div>
         </header>
+
+        <NButton class="mb-20px" secondary @click="showAteInspector = true">
+          <template #icon>
+            <SvgIcon icon="ri:cpu-line" />
+          </template>
+          ATE 设备 3D
+        </NButton>
 
         <!-- 2. 四大核心操作入口卡片 -->
         <section class="action-cards-row" aria-label="核心操作入口">
@@ -263,6 +289,10 @@ const calibrationMetrics = [
         </footer>
       </div>
     </main>
+
+    <NModal v-model:show="showAteInspector" display-directive="if" :mask-closable="false">
+      <AteInspector @close="showAteInspector = false" />
+    </NModal>
 
     <!-- 新建工程模态弹窗 -->
     <NModal

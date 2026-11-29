@@ -30,7 +30,6 @@ packages/components/
     │   │   ├── index.vue (IframeContainer, 188行)
     │   │   └── types.ts (33行)
     │   ├── InfiniteScroll/index.vue (InfiniteScroll, 92行) ────────── 无限滚动
-    │   ├── LookForward/index.vue (LookForward, 28行) ──────────────── 敬请期待
     │   ├── MenuToggler/index.vue (MenuToggler, 57行) ──────────────── 菜单折叠
     │   ├── PinToggler/index.vue (PinToggler, 31行) ────────────────── 面板固定
     │   ├── ReloadButton/index.vue (ReloadButton, 24行) ────────────── 刷新按钮
@@ -76,7 +75,6 @@ packages/components/
 | **FullScreen** | `src/basic/FullScreen` | 全屏状态切换图标按钮，内置全屏与退出全屏的提示。 |
 | **IconTooltip** | `src/basic/IconTooltip` | 图标级气泡提示组件，鼠标悬停在图标上时显示自定义提示文本。 |
 | **InfiniteScroll** | `src/basic/InfiniteScroll` | 无限滚动触底加载组件，基于 Intersection Observer API 结合 `NScrollbar` 封装。 |
-| **LookForward** | `src/basic/LookForward` | 功能占位（敬请期待）空白页组件。 |
 | **MenuToggler** | `src/basic/MenuToggler` | 侧边栏菜单展开/收起切换按钮，支持内置的折叠图标动画。 |
 | **PinToggler** | `src/basic/PinToggler` | 面板钉住（固定）状态切换按钮。 |
 | **ReloadButton** | `src/basic/ReloadButton` | 触发重新加载的刷新按钮，在加载状态下支持旋转动画。 |

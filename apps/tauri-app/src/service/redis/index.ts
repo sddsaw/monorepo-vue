@@ -12,7 +12,7 @@ import type {
   RedisTopicPayloads,
 } from './types'
 import { readonly, ref } from 'vue'
-import { logger } from '../../plugins/logger'
+import { logger } from '../../plugins/tauri/logger'
 import { createTrafficRecorder } from './devtools'
 import { createDefaultTransport } from './transport'
 

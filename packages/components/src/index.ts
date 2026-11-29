@@ -9,7 +9,6 @@ import FullScreen from './basic/FullScreen/index.vue'
 import IconTooltip from './basic/IconTooltip/index.vue'
 import IframeContainer from './basic/IframeContainer/index.vue'
 import InfiniteScroll from './basic/InfiniteScroll/index.vue'
-import LookForward from './basic/LookForward/index.vue'
 import MenuToggler from './basic/MenuToggler/index.vue'
 import PinToggler from './basic/PinToggler/index.vue'
 import ReloadButton from './basic/ReloadButton/index.vue'
@@ -43,7 +42,6 @@ export {
   IconTooltip,
   IframeContainer,
   InfiniteScroll,
-  LookForward,
   MenuToggler,
   PinToggler,
   ReloadButton,

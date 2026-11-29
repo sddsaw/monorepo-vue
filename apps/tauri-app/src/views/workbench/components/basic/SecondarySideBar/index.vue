@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { SvgIcon } from '@sa/components'
 import { ref, shallowRef, useId, useTemplateRef } from 'vue'
-import ResizeHandle from '@/components/common/ResizeHandle.vue'
+import ResizeHandle from '@/components/ResizeHandle/index.vue'
 import { setupIconifyOffline } from '@/plugins/iconify'
 import { useWorkbenchLayoutStore } from '@/store/modules/workbenchLayout'
 import { uiControlSizeCss } from '@/theme/typography'

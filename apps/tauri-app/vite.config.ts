@@ -10,7 +10,7 @@ export default createViteConfig({
   routerOptions: {
     routePathTransformer(routeName, routePath) {
       if (routeName === 'login') {
-        const modules = ['pwd-login', 'code-login', 'register', 'reset-pwd', 'bind-wechat']
+        const modules = ['pwd-login', 'register', 'reset-pwd', 'bind-wechat']
         return `/login/:module(${modules.join('|')})?`
       }
       return routePath

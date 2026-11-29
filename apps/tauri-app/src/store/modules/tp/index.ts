@@ -354,40 +354,6 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
     return openProject(isTauri() ? { path } : undefined)
   }
 
-  /** 载入内置的芯片测试样例数据进行全流程快速联调 */
-  async function loadSampleData() {
-    try {
-      const resp = await fetch('/test_assets/Sample_Chip_ATE_TP.json')
-      if (resp.ok) {
-        const json = await resp.json()
-        await loadFile('/workspace/chips/Sample_Chip_ATE_TP.json', JSON.stringify(json))
-        return
-      }
-    }
-    catch {
-      // 容错回退
-    }
-
-    const fallback = {
-      testSuites: [
-        {
-          name: 'OS_Continuity',
-          items: [
-            { id: 'TC_001', name: 'Ground_Clamp', testType: 'Continuity', pinGroup: 'ALL_IO_PINS', forceCurrent: -100, voltageClamp: 1.5, loLimit: -0.85, hiLimit: -0.2, unit: 'V', settlingTimeMs: 2.5 },
-            { id: 'TC_002', name: 'Power_Clamp', testType: 'Continuity', pinGroup: 'ALL_IO_PINS', forceCurrent: 100, voltageClamp: 1.5, loLimit: 0.2, hiLimit: 0.85, unit: 'V', settlingTimeMs: 2.5 },
-          ],
-        },
-        {
-          name: 'IDDQ_Current',
-          items: [
-            { id: 'TC_101', name: 'Standby_Mode', testType: 'Iddq', vccVolt: 3.3, maxCurrentUa: 50, settlingTimeMs: 15, preconditionPattern: 'pat_standby_reset_vector', sampleCount: 16, passFailCount: 0 },
-          ],
-        },
-      ],
-    }
-    await loadFile('/workspace/chips/Sample_Chip_ATE_TP.json', JSON.stringify(fallback))
-  }
-
   /** 【取数据】：顺着 dataPath 路径只切出当前测试项微量数据 (2KB) */
   function getItemData(dataPath: (string | number)[]) {
     return getByPath(rawJson.value, dataPath)
@@ -616,7 +582,6 @@ export const useTpStore = defineStore(SetupStoreId.Tp, () => {
     openRecentProject,
     chooseAndOpenFile,
     chooseAndOpenDirectory,
-    loadSampleData,
     getItemData,
     updateItemField,
     openTab,

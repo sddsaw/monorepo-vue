@@ -582,7 +582,6 @@ export interface Schema {
       runDrc: string
       tools: string
       hardwareCheck: string
-      iframeDemo: string
       channelMap: string
       help: string
       preferences: string
@@ -631,8 +630,6 @@ export interface Schema {
       languageDesc: string
       zoom: string
       zoomDesc: string
-      interfaceFont: string
-      interfaceFontDesc: string
       fontSize: string
       fontSizeDesc: string
       resetFontSize: string

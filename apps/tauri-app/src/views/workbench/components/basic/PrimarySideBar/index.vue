@@ -3,7 +3,7 @@ import type { GlobalThemeOverrides, TreeOption } from 'naive-ui'
 import type { TPTreeNode } from '@/core/tpModule'
 import { SvgIcon } from '@sa/components'
 import { computed, h, ref, shallowRef, watch } from 'vue'
-import ResizeHandle from '@/components/common/ResizeHandle.vue'
+import ResizeHandle from '@/components/ResizeHandle/index.vue'
 import { getTreeErrorCounts } from '@/core/tree-errors'
 import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
@@ -222,14 +222,16 @@ function renderSuffix({ option }: { option: TreeOption }) {
 <template>
   <div class="h-full flex shrink-0 items-center">
     <!-- 主侧边栏 ATE 工业导航面板 (仅保留 NTree) -->
+    <!--
+        layoutStore.sidebarVisible && 'ml-4px border',
+     -->
     <aside
       :style="{
         width: layoutStore.sidebarVisible ? `${sidebarWidth}px` : '0px',
         opacity: layoutStore.sidebarVisible ? 1 : 0,
       }"
-      class="z-20 h-full flex flex-col shrink-0 select-none overflow-hidden border-[var(--border-color)] rounded-[var(--theme-radius)] bg-container text-base-text"
+      class="z-20 h-full flex flex-col shrink-0 select-none overflow-hidden border-[var(--border-color)] bg-container text-base-text"
       :class="[
-        layoutStore.sidebarVisible && 'ml-4px border',
         !isResizing ? 'transition-[width,opacity] duration-200 ease-[cubic-bezier(0.25,1,0.5,1)]' : '',
       ]"
     >

@@ -83,8 +83,8 @@ async function main() {
       }
     }
     // Font size 12 -> 14 leaves the fixed base tab height unchanged; only label widths change.
-    for (const [fontSize, interfaceFont] of [[12, 'Inter'], [14, 'Inter'], [14, 'noto-serif-sc']]) {
-      await page.evaluate(async ({ fontSize, interfaceFont }) => {
+    for (const fontSize of [12, 14, 16]) {
+      await page.evaluate(async ({ fontSize }) => {
         const { useThemeStore } = await import('/src/store/modules/theme/index.ts')
         const { useTpStore } = await import('/src/store/modules/tp/index.ts')
         const store = useTpStore()
@@ -92,16 +92,13 @@ async function main() {
         if (!store.activeTab?.label.endsWith('_17'))
           store.openTab(store.treeData[0].children[17])
         useThemeStore().fontSize = fontSize
-        useThemeStore().interfaceFont = interfaceFont
-        await document.fonts.ready
-      }, { fontSize, interfaceFont })
+      }, { fontSize })
       await assertLayout()
     }
     await page.evaluate(async () => {
       const { useThemeStore } = await import('/src/store/modules/theme/index.ts')
       const { useWorkbenchLayoutStore } = await import('/src/store/modules/workbenchLayout/index.ts')
       useWorkbenchLayoutStore().resetZoom()
-      useThemeStore().interfaceFont = 'system-default'
       useThemeStore().tab.mode = 'chrome'
     })
     await assertLayout()

@@ -99,12 +99,12 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
   height: 100%;
   --dv-background-color: rgb(var(--layout-bg-color));
   --dv-group-view-background-color: rgb(var(--container-bg-color));
-  --dv-tabs-and-actions-container-background-color: rgb(var(--layout-bg-color));
+  --dv-tabs-and-actions-container-background-color: var(--tab-bar-bg-color);
   --dv-activegroup-visiblepanel-tab-background-color: transparent;
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
   --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
   --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-activegroup-visiblepanel-tab-color: rgb(var(--primary-color));
+  --dv-activegroup-visiblepanel-tab-color: rgb(var(--base-text-color));
   --dv-activegroup-hiddenpanel-tab-color: var(--text-muted);
   --dv-inactivegroup-visiblepanel-tab-color: rgb(var(--base-text-color));
   --dv-inactivegroup-hiddenpanel-tab-color: var(--text-muted);
@@ -149,18 +149,24 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
   transition: background-color 150ms, border-color 150ms, color 150ms;
 }
 
-.workbench-dockview :deep(.tab:hover .workbench-dock-tab) {
-  background-color: var(--hover-color);
+.workbench-dockview :deep(.tab:not(.active-tab):hover .workbench-dock-tab) {
+  background-color: var(--tab-hover-bg-color);
 }
 
 .workbench-dockview :deep(.tab.active-tab .workbench-dock-tab) {
-  background-color: var(--active-color);
+  background-color: var(--tab-active-bg-color);
+  font-weight: 600;
+}
+
+/* The computed surface marks selection; the accent also identifies the focused split. */
+.workbench-dockview :deep(.groupview.active-group .tab.active-tab .workbench-dock-tab) {
+  box-shadow: inset 0 2px rgb(var(--primary-color));
 }
 
 /* Connected tabs: hover stays flat; only selection joins the content surface. */
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tabs-and-actions-container) {
   /* Match the existing reserved scrollbar track to the content below it. */
-  background: linear-gradient(to top, rgb(var(--container-bg-color)) 6px, rgb(var(--layout-bg-color)) 6px);
+  background: linear-gradient(to top, var(--tab-active-bg-color) 6px, var(--tab-bar-bg-color) 6px);
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tabs-container > .tab::after) {
@@ -192,12 +198,12 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab:not(.active-tab):hover .dock-chrome-background) {
-  color: var(--hover-color);
+  color: var(--tab-hover-bg-color);
   border-radius: var(--theme-radius);
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab.active-tab .dock-chrome-background) {
-  color: rgb(var(--container-bg-color));
+  color: var(--tab-active-bg-color);
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab.active-tab .dock-chrome-background::before),
