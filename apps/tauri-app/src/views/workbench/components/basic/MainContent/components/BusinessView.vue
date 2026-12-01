@@ -23,7 +23,7 @@ const activeModeOption = computed(() => viewConfig.value?.main.modes?.find(mode 
 </script>
 
 <template>
-  <div class="relative h-full min-h-full flex flex-col rounded-[var(--theme-radius)] bg-container">
+  <div class="relative h-full min-h-full flex flex-col rounded-[var(--theme-radius)] bg-layout">
     <div v-if="draftError" role="alert" class="flex items-center gap-8px p-8px text-error text-ui-12">
       <span>{{ draftError }}</span>
       <button type="button" @click="tpStore.flushDrafts(currentTab?.id)">

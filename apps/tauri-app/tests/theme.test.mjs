@@ -40,7 +40,6 @@ const result = await build({
     contents: `export * from './src/store/modules/theme/shared.ts';
       export * from './src/theme/settings.ts';
       export * from './src/theme/typography.ts';
-      export * from './src/theme/presets.ts';
       export * from './src/store/modules/theme/index.ts';
       export { getHex } from '@sa/color';
       export { createPinia } from 'pinia';
@@ -66,7 +65,7 @@ const result = await build({
 })
 const bundle = path.join(temporary, 'theme.mjs')
 await writeFile(bundle, result.outputFiles[0].text)
-const { getHex, initThemeSettings, getNaiveTheme, getThemeSurfaceColors, createThemeToken, themeSettings, MIN_FONT_SIZE, MAX_FONT_SIZE, normalizeFontSize, getUiFontSize, resolveThemePreset, useThemeStore, createPinia, nextTick } = await import(pathToFileURL(bundle).href)
+const { getHex, initThemeSettings, getNaiveTheme, getThemeSurfaceColors, createThemeToken, themeSettings, MIN_FONT_SIZE, MAX_FONT_SIZE, normalizeFontSize, getUiFontSize, useThemeStore, createPinia, nextTick } = await import(pathToFileURL(bundle).href)
 
 beforeEach(() => {
   globalThis.themeTestStorage = new Map()
@@ -129,18 +128,17 @@ it('从统一主题配置恢复主色和圆角', () => {
   assert.equal(settings.themeRadius, 0)
 })
 
-it('主色和圆角覆盖预设组件值，背景与文字跟随统一明暗 token', () => {
+it('主色和圆角覆盖预设组件值，不覆盖 Naive UI 原生表面与文字主题', () => {
   const settings = { ...structuredClone(themeSettings), themeColor: '#8b5cf6', themeRadius: 0 }
   const overrides = { common: { primaryColor: '#0000ff' }, Card: { borderRadius: '16px' }, Input: { borderRadius: '10px' } }
   for (const dark of [false, true]) {
     const naive = getNaiveTheme(colors(settings), settings, overrides, dark)
-    const surface = getThemeSurfaceColors(settings, dark)
     assert.equal(naive.common.primaryColor, '#8b5cf6')
     assert.equal(naive.common.borderRadius, '0px')
     assert.equal(naive.Card.borderRadius, '0px')
     assert.equal(naive.Input.borderRadius, '0px')
-    assert.equal(naive.common.cardColor, surface.container)
-    assert.equal(naive.common.textColorBase, surface.text)
+    assert.equal(naive.common.cardColor, undefined)
+    assert.equal(naive.common.textColorBase, undefined)
   }
   assert.notEqual(getThemeSurfaceColors(settings, false).container, getThemeSurfaceColors(settings, true).container)
   assert.equal(overrides.Card.borderRadius, '16px')
@@ -167,25 +165,23 @@ it('推荐色预设也保持全局主色、CSS 和 Naive UI 一致', () => {
   }
 })
 
-it('明暗主题的文本、数字和选择控件均有边框，保留交互与校验状态', async () => {
+it('明暗主题的文本、数字和选择控件保留 Naive UI 原生边框与交互校验状态', async () => {
   const settings = structuredClone(themeSettings)
   for (const dark of [true, false]) {
     const base = dark ? darkTheme : lightTheme
     const overrides = getNaiveTheme(colors(settings), settings, undefined, dark)
-    const border = `1px solid ${getThemeSurfaceColors(settings, dark).border}`
     for (const component of [NInput, NInputNumber, NSelect, NDatePicker, NTimePicker, NCascader, NTreeSelect]) {
       const app = createSSRApp({
         render: () => h(NConfigProvider, { theme: base, themeOverrides: overrides }, () => h(component)),
       })
       setupSsr(app)
       const html = await renderToString(app)
-      assert.ok(html.includes(`--n-border:${border};`), `${dark ? 'dark' : 'light'} ${component.name}: visible border`)
       const defaults = base.Input.self({ ...base.common, ...overrides.common })
       for (const [css, token] of [['hover', 'borderHover'], ['focus', 'borderFocus'], ['warning', 'borderWarning'], ['error', 'borderError']]) {
         assert.ok(html.includes(`--n-border-${css}:${defaults[token]};`), `${component.name}: preserve ${css}`)
       }
       if (html.includes('n-input__input'))
-        assert.ok(html.includes(`--n-border-disabled:${border};`), `${component.name}: disabled border`)
+        assert.ok(html.includes(`--n-border-disabled:${defaults.borderDisabled};`), `${component.name}: native disabled border`)
     }
   }
 })
@@ -220,129 +216,6 @@ it('字号边界保留层级且控件高度足够容纳文字，默认值保持�
     assert.equal(getUiFontSize(size, 14), size)
 })
 
-const unityPreset = JSON.parse(await readFile(new URL('../src/theme/preset/unity.json', import.meta.url), 'utf8'))
-const azirPreset = JSON.parse(await readFile(new URL('../src/theme/preset/azir.json', import.meta.url), 'utf8'))
-
-it('Unity 外观预设保留布局与水印，缓存恢复后仍有独立面板和输入框层次', () => {
-  const current = structuredClone(themeSettings)
-  current.sider.width = 321
-  current.tab.visible = false
-  current.watermark.text = 'My watermark'
-  current.watermark.visible = true
-  const { settings, overrides } = resolveThemePreset(unityPreset, current)
-  assert.deepEqual(settings.sider, current.sider)
-  assert.deepEqual(settings.tab, current.tab)
-  assert.deepEqual(settings.watermark, current.watermark)
-  assert.equal(settings.themeScheme, 'dark')
-  assert.equal(settings.fontSize, 13)
-  assert.equal(settings.themeRadius, 3)
-  assert.equal(overrides, undefined)
-  globalThis.themeTestStorage.set('themeSettings', settings)
-  const restored = initThemeSettings()
-  const surface = getThemeSurfaceColors(restored, true)
-  assert.notEqual(surface.input, surface.container)
-  assert.notEqual(surface.panel, surface.layout)
-  assert.equal(surface.border, '#232323')
-  assert.equal(getNaiveTheme(colors(restored), restored, undefined, true).common.inputColor, surface.input)
-  assert.equal(getNaiveTheme(colors(restored), restored, undefined, true).InternalSelection.color, surface.input)
-})
-
-it('切换预设或明暗后不残留 Unity 样式，手动编辑不会污染内置预设', () => {
-  const original = structuredClone(unityPreset)
-  const { settings } = resolveThemePreset(unityPreset, themeSettings)
-  settings.themeColor = '#a855f7'
-  settings.themeRadius = 8
-  settings.tokens.dark.surfaces.input = '#000000'
-  assert.deepEqual(unityPreset, original)
-  const reapplied = resolveThemePreset(unityPreset, settings).settings
-  assert.equal(reapplied.tokens.dark.surfaces.input, '#282828')
-  assert.equal(reapplied.themeRadius, 3)
-  const light = getThemeSurfaceColors(reapplied, false)
-  assert.equal(light.input, light.container)
-  assert.equal(light.alternate, 'transparent')
-  const reverted = resolveThemePreset(azirPreset, reapplied, true).settings
-  assert.equal(reverted.tokens.dark.surfaces.input, undefined)
-  assert.equal(reverted.tokens.dark.surfaces.tabActive, azirPreset.tokens.dark.surfaces.tabActive)
-  assert.equal(getThemeSurfaceColors(reverted, true).input, getThemeSurfaceColors(reverted, true).container)
-  assert.equal(getThemeSurfaceColors(reverted, true).alternate, 'transparent')
-})
-
-it('外观模式应用现有预设时保留行为设置，完整预设仍可配置布局且不写入元数据', () => {
-  const current = structuredClone(themeSettings)
-  current.header.height = 79
-  current.page.animate = false
-  current.watermark.text = 'custom'
-  const { settings } = resolveThemePreset(azirPreset, current, true)
-  assert.equal(settings.header.height, 79)
-  assert.equal(settings.page.animate, false)
-  assert.equal(settings.watermark.text, 'custom')
-  const full = resolveThemePreset(azirPreset, current).settings
-  assert.equal(full.header.height, themeSettings.header.height)
-  for (const key of ['name', 'desc', 'version', 'scope', 'naiveui'])
-    assert.equal(key in full, false)
-})
-
-it('预设中的旧字体字段不会进入主题设置，字号仍可通过预设配置', () => {
-  for (const preset of [unityPreset, azirPreset]) {
-    const { settings } = resolveThemePreset({ ...preset, interfaceFont: 'noto-sans-sc', fontSize: 15 }, themeSettings)
-    assert.equal('interfaceFont' in settings, false)
-    assert.equal(settings.fontSize, 15)
-  }
-})
-
-function contrastRatio(a, b) {
-  const luminance = (hex) => {
-    const digits = hex.replace('#', '')
-    const full = digits.length === 3 ? [...digits].map(x => x + x).join('') : digits
-    return [0, 2, 4].map(i => Number.parseInt(full.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0)
-  }
-  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (high + 0.05) / (low + 0.05)
-}
-
-it('标签状态使用预设配色，切换主色保留背景与主面板颜色', () => {
-  for (const preset of [azirPreset, unityPreset]) {
-    for (const darkMode of [false, true]) {
-      for (const primary of ['#78a878', '#6aa9e9', '#e58832', '#999999']) {
-        const { settings } = resolveThemePreset(preset, themeSettings)
-        settings.themeColor = primary
-        delete settings.tokens.light.colors.primary
-        if (settings.tokens.dark)
-          delete settings.tokens.dark.colors.primary
-        const surface = getThemeSurfaceColors(settings, darkMode)
-        const tokens = darkMode ? settings.tokens.dark.colors : settings.tokens.light.colors
-        assert.equal(surface.container, tokens.container)
-        assert.equal(surface.tabBar, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabBar)
-        assert.equal(surface.tabActive, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabActive)
-        assert.equal(surface.tabHover, preset.tokens[darkMode ? 'dark' : 'light'].surfaces.tabHover)
-        assert.notEqual(surface.tabActive, surface.tabBar)
-        assert.notEqual(getHex(surface.tabHover), getHex(surface.tabBar))
-        assert.notEqual(getHex(surface.tabHover), getHex(surface.tabActive))
-        assert.ok(contrastRatio(getHex(surface.text), getHex(surface.tabActive)) >= 4.5, JSON.stringify(surface))
-      }
-    }
-  }
-})
-
-it('Unity 明暗主色在 CSS、Naive UI 与跟随主色的信息色中一致，文字和按钮达到 4.5:1', () => {
-  const { settings } = resolveThemePreset(unityPreset, themeSettings)
-  const { themeTokens, darkThemeTokens } = createThemeToken(colors(settings), settings.tokens, false, settings.isInfoFollowPrimary)
-  for (const [dark, tokens, background, theme] of [
-    [false, themeTokens, getHex(getThemeSurfaceColors(settings, false).container), lightTheme],
-    [true, darkThemeTokens, getHex(getThemeSurfaceColors(settings, true).container), darkTheme],
-  ]) {
-    const naive = getNaiveTheme(colors(settings), settings, undefined, dark)
-    assert.equal(naive.common.primaryColor, tokens.colors.primary)
-    assert.equal(naive.common.infoColor, tokens.colors.primary)
-    assert.equal(tokens.colors.info, tokens.colors.primary)
-    assert.ok(contrastRatio(tokens.colors.primary, background) >= 4.5)
-    const button = theme.Button.self({ ...theme.common, ...naive.common })
-    for (const suffix of ['', 'Hover', 'Pressed']) {
-      assert.ok(contrastRatio(button[`color${suffix}Primary`], button[`textColor${suffix}Primary`]) >= 4.5, `${dark ? 'dark' : 'light'} ${suffix}: ${button[`color${suffix}Primary`]} / ${button[`textColor${suffix}Primary`]}`)
-    }
-  }
-})
-
 it('字号本地修改会广播和缓存，远端旧字体字段被丢弃且不回声，销毁 Store 注销监听', async () => {
   globalThis.themeTestStorage.set('themeSettings', { fontSize: 13, interfaceFont: 'noto-serif-sc' })
   const { store, variables } = createThemeStoreFixture()
@@ -372,32 +245,4 @@ it('字号本地修改会广播和缓存，远端旧字体字段被丢弃且不�
     store.$dispose()
   }
   assert.equal(globalThis.themeTestListeners.size, 0)
-})
-
-it('Store 应用 Unity 后切换明暗和手动改色保持组件、CSS、缓存一致，换预设清除覆盖', async () => {
-  const { store, css } = createThemeStoreFixture()
-  try {
-    store.applyPreset(unityPreset)
-    store.setThemeScheme('light')
-    await nextTick()
-    assert.equal(store.themeColors.primary, '#0062a4')
-    assert.equal(store.naiveTheme.common.primaryColor, '#0062a4')
-    assert.match(css(), /--primary-color: 0 98 164/)
-    store.setThemeScheme('dark')
-    await nextTick()
-    assert.equal(store.themeColors.primary, unityPreset.themeColor)
-    store.updateThemeColors('primary', '#a855f7')
-    store.setThemeScheme('light')
-    await nextTick()
-    assert.equal(store.themeColors.primary, '#a855f7')
-    assert.equal(store.naiveTheme.common.primaryColor, '#a855f7')
-    assert.equal(globalThis.themeTestStorage.get('themeSettings').tokens.light.colors.primary, undefined)
-    store.applyPreset(unityPreset)
-    store.applyPreset(azirPreset)
-    await nextTick()
-    assert.equal(store.tokens.light.colors.primary, undefined)
-  }
-  finally {
-    store.$dispose()
-  }
 })

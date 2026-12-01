@@ -7,7 +7,7 @@ export interface AppEventPayloads {
   /** 退出登录广播 */
   'auth:logout': void
   /** 全局主题配置同步（所有窗口使用同一主色和明暗模式） */
-  'theme:settings': { settings: App.Theme.ThemeSetting, overrides?: App.Theme.NaiveUIThemeOverride }
+  'theme:settings': { settings: App.Theme.ThemeSetting }
   /** 语言环境变更广播 */
   'locale:change': App.I18n.LangType
   /** 跨窗口通用消息通信 */

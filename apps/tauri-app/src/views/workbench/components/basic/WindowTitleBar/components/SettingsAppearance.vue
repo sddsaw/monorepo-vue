@@ -10,7 +10,6 @@ import SettingsDisplay from './SettingsDisplay.vue'
 import SettingsSection from './SettingsSection.vue'
 import SettingsVisual from './SettingsVisual.vue'
 import ThemeColor from './ThemeColor.vue'
-import ThemePreset from './ThemePreset.vue'
 import WatermarkSettings from './WatermarkSettings.vue'
 
 const themeStore = useThemeStore()
@@ -22,7 +21,6 @@ const tabModeOptions = computed(() => themeTabModeOptions.map(option => ({
 
 <template>
   <div class="settings-appearance space-y-24px">
-    <ThemePreset appearance-only />
     <SettingsVisual />
 
     <SettingsSection :title="$t('theme.appearance.themeColor.title')">

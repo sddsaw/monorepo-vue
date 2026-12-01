@@ -71,7 +71,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
     light: {
       colors: {
         'container': 'rgb(247, 248, 250)',
-        'layout': 'rgb(247, 248, 250)',
+        'layout': 'rgb(255, 255, 255)',
         'inverted': 'rgb(0, 20, 40)',
         'base-text': 'rgb(31, 31, 31)',
       },
@@ -83,9 +83,20 @@ export const themeSettings: App.Theme.ThemeSetting = {
     },
     dark: {
       colors: {
-        'container': 'rgb(31, 31, 31)',
-        'layout': 'rgb(24, 24, 24)',
-        'base-text': 'rgb(204, 204, 204)',
+        'container': 'rgb(32, 33, 34)',
+        'layout': 'rgb(18, 19, 20)',
+        'base-text': 'rgb(191, 191, 191)',
+      },
+      surfaces: {
+        panel: '#191a1b',
+        toolbar: '#191a1b',
+        tabBar: '#191a1b',
+        tabActive: '#121314',
+        tabHover: '#242526',
+        input: '#202122',
+        border: '#2a2b2c',
+        hover: '#242526',
+        muted: '#8c8c8c',
       },
     },
   },

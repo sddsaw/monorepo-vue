@@ -133,6 +133,7 @@ pub fn run() {
             commands::get_system_info,
             commands::get_log_dir,
             commands::open_log_dir,
+            commands::open_file_with_dialog,
             commands::restart_app,
             commands::open_new_window,
             commands::read_file_content,

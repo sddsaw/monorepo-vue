@@ -2,10 +2,12 @@
 import type { BusinessRuntimeContext } from '../../../config/business/types'
 import type { PinRowSelection } from './pin-table.types'
 import type { BusinessColumn, ColumnValue } from '@/core/table-columns'
-import { NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui'
+import { SvgIcon } from '@sa/components'
+import { NButton, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui'
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useTpStore } from '@/store/modules/tp'
 import { createPinDraft, pinDraftId, readPinFields, readPinRows, readPinValue } from './pin-model'
+import PinSheetOverview from './PinSheetOverview.vue'
 
 const props = defineProps<{
   rowSelection?: PinRowSelection | null
@@ -62,17 +64,35 @@ function scheduleCommit(column: BusinessColumn, value: ColumnValue | null) {
   clearTimeout(commitTimer)
   commitTimer = setTimeout(flushPendingCommits, 150)
 }
+function backToOverview() {
+  flushPendingCommits()
+  props.runtime.setSelection(null)
+}
 </script>
 
 <template>
   <div v-if="selectedRow && rowRecord" class="pin-row-inspector flex flex-col gap-12px">
-    <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-8px">
-      <div class="min-w-0">
-        <div class="truncate text-base-text font-600 text-ui-13">
-          {{ String(getFieldValue(fields.find(field => field.key === 'pinName')!) ?? rowRecord.pinName ?? selectedRow.mapKey ?? `#${selectedRow.number}`) }}
-        </div>
-        <div class="text-[var(--text-muted)] text-ui-11">
-          第 {{ selectedRow.number }} 行 · 实时同步
+    <div class="flex items-center justify-between gap-8px border-b border-[var(--border-color)] pb-8px">
+      <div class="min-w-0 flex items-center gap-6px">
+        <NButton
+          quaternary
+          size="tiny"
+          class="shrink-0 text-[var(--text-muted)] !px-6px hover:text-base-text"
+          aria-label="返回概览"
+          @click="backToOverview"
+        >
+          <template #icon>
+            <SvgIcon icon="ri:arrow-left-line" class="text-ui-13" />
+          </template>
+          概览
+        </NButton>
+        <div class="min-w-0">
+          <div class="truncate text-base-text font-600 text-ui-13">
+            {{ String(getFieldValue(fields.find(field => field.key === 'pinName')!) ?? rowRecord.pinName ?? selectedRow.mapKey ?? `#${selectedRow.number}`) }}
+          </div>
+          <div class="text-[var(--text-muted)] text-ui-11">
+            第 {{ selectedRow.number }} 行 · 实时同步
+          </div>
         </div>
       </div>
       <span class="shrink-0 rounded bg-primary/10 px-6px py-2px text-primary font-mono text-ui-11">
@@ -132,4 +152,5 @@ function scheduleCommit(column: BusinessColumn, value: ColumnValue | null) {
       </div>
     </div>
   </div>
+  <PinSheetOverview v-else :runtime="runtime" :revision="revision" />
 </template>

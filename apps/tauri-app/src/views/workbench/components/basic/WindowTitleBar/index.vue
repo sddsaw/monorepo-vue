@@ -260,6 +260,19 @@ function handleGlobalKeydown(e: KeyboardEvent) {
 
 // ─── 6. 快捷工具栏与窗口控制 ───
 const activeToolbarGroups = computed(() => props.toolbarGroups ?? getToolbarGroups())
+const isMaximized = ref(false)
+let unlistenResize: (() => void) | null = null
+
+async function syncWindowMaximized() {
+  if (!isTauri())
+    return
+  try {
+    isMaximized.value = await getCurrentWindow().isMaximized()
+  }
+  catch {
+    // 忽略窗口状态查询异常
+  }
+}
 
 async function handleMinimize() {
   if (isTauri())
@@ -267,8 +280,10 @@ async function handleMinimize() {
 }
 
 async function handleToggleMaximize() {
-  if (isTauri())
-    await getCurrentWindow().toggleMaximize()
+  if (!isTauri())
+    return
+  await getCurrentWindow().toggleMaximize()
+  await syncWindowMaximized()
 }
 
 async function handleClose() {
@@ -287,6 +302,15 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(updateVisibleMenus)
     resizeObserver.observe(menuContainerRef.value)
   }
+
+  if (isTauri()) {
+    void syncWindowMaximized()
+    void getCurrentWindow().onResized(() => {
+      void syncWindowMaximized()
+    }).then((unlisten) => {
+      unlistenResize = unlisten
+    })
+  }
 })
 
 onUnmounted(() => {
@@ -294,13 +318,14 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateVisibleMenus)
   document.fonts.removeEventListener('loadingdone', remeasureMenus)
   resizeObserver?.disconnect()
+  unlistenResize?.()
 })
 </script>
 
 <template>
   <header
     data-tauri-drag-region
-    class="workbench-titlebar flex flex-col select-none border-b border-[var(--border-color)] bg-layout font-sans text-ui-12"
+    class="workbench-titlebar flex flex-col select-none border-b border-[var(--border-color)] bg-container font-sans text-ui-12"
   >
     <!-- 第一行：顶部三列居中对称网格标题栏 -->
     <div
@@ -441,7 +466,7 @@ onUnmounted(() => {
             <template #trigger>
               <NButton quaternary size="small" :aria-label="$t('workbench.controls.minimize')" class="titlebar-icon-button text-[var(--text-muted)] !p-0 hover:text-base-text" @click="handleMinimize">
                 <template #icon>
-                  <SvgIcon icon="ri:subtract-line" class="text-ui-16" />
+                  <SvgIcon icon="codicon:chrome-minimize" class="text-ui-16" />
                 </template>
               </NButton>
             </template>
@@ -452,7 +477,7 @@ onUnmounted(() => {
             <template #trigger>
               <NButton quaternary size="small" :aria-label="$t('workbench.controls.maximize')" class="titlebar-icon-button text-[var(--text-muted)] !p-0 hover:text-base-text" @click="handleToggleMaximize">
                 <template #icon>
-                  <SvgIcon icon="ri:checkbox-multiple-blank-line" class="text-ui-16" />
+                  <SvgIcon :icon="isMaximized ? 'codicon:chrome-restore' : 'codicon:chrome-maximize'" class="text-ui-16" />
                 </template>
               </NButton>
             </template>
@@ -463,7 +488,7 @@ onUnmounted(() => {
             <template #trigger>
               <NButton quaternary size="small" :aria-label="$t('workbench.controls.close')" class="titlebar-icon-button text-[var(--text-muted)] !p-0 hover:text-error" @click="handleClose">
                 <template #icon>
-                  <SvgIcon icon="ri:close-line" class="text-ui-16" />
+                  <SvgIcon icon="codicon:chrome-close" class="text-ui-16" />
                 </template>
               </NButton>
             </template>

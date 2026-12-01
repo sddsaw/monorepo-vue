@@ -1,18 +1,19 @@
 <script setup lang="ts">
+import type { DataTableInst } from 'naive-ui'
 import type { BusinessRuntimeContext } from '../../../config/business/types'
 import type { PinDraft, PinKind, PinRow, PinRowSelection } from './pin-table.types'
 import type { BusinessColumn, BusinessTableConfig, ColumnValue } from '@/core/table-columns'
 import { SvgIcon, TableHeaderOperation } from '@sa/components'
 import { useElementSize } from '@vueuse/core'
-import { NButton, NDataTable, NInput, NPopconfirm, NSelect } from 'naive-ui'
-import { computed, h, reactive, useTemplateRef, watch } from 'vue'
+import { NButton, NDataTable, NInput, NPopconfirm, NSelect, NTag } from 'naive-ui'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch } from 'vue'
 import { isObject } from '@/core/table-columns'
 import { useNaiveTable, useTableOperate } from '@/hooks/common/table'
 import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
 import { useWorkbenchTabStateStore } from '@/store/modules/workbenchTabState'
 import { getTypographyTheme } from '@/theme/typography'
-import { createPinDraft, pinDraftId, PIN_FIELDS as pinFields, readPinFields, readPinRows } from './pin-model'
+import { createPinDraft, pinDraftId, PIN_FIELDS as pinFields, readPinFields, readPinRows, validatePinRows } from './pin-model'
 import PinTableAddDialog from './PinTableAddDialog.vue'
 import PinTableCell from './PinTableCell.vue'
 
@@ -68,6 +69,8 @@ const allRows = computed<PinRow[]>(() => {
   return readPinRows(source.value, props.dataPath ?? [])
 })
 const fields = computed(() => readPinFields(source.value, allRows.value))
+const issues = computed(() => validatePinRows(allRows.value, props.dataPath ?? []))
+const issueRowKeys = computed(() => new Set(issues.value.map(issue => issue.rowKey)))
 const rows = computed(() => {
   const query = search.value.trim().toLowerCase()
   if (!query)
@@ -148,11 +151,42 @@ function selectRow(row: PinRow) {
   props.setSelection?.({ kind: 'pin-row', entityId: row.key })
 }
 
-watch([allRows, () => props.selection?.entityId], ([currentRows]) => {
-  const target = currentRows.find(row => row.key === selectedKey.value) ?? currentRows[0]
-  if (target?.key !== selectedKey.value)
-    props.setSelection?.(target ? { kind: 'pin-row', entityId: target.key } : null)
-}, { immediate: true })
+function clearSelection() {
+  if (!selectedKey.value)
+    return
+  store.flushDrafts(props.runtime?.tab.id)
+  props.setSelection?.(null)
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !selectedKey.value)
+    return
+  if (event.target instanceof Element && event.target.closest('.n-base-select-menu, .n-modal, input, textarea, [contenteditable="true"]'))
+    return
+  clearSelection()
+}
+
+function handleContainerClick(event: MouseEvent) {
+  if (!selectedKey.value || !(event.target instanceof Element))
+    return
+  if (event.target.closest('.n-data-table-tr, [data-pin-row-key], button, input, a, .n-select, .n-input, .n-popconfirm, .n-data-table-th, .n-checkbox'))
+    return
+  clearSelection()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
+
+// 仅在已选中行被删除或数据切换导致不存在时清空，默认保持未选中以展示概览态。
+watch(allRows, (currentRows) => {
+  if (selectedKey.value && !currentRows.some(row => row.key === selectedKey.value))
+    props.setSelection?.(null)
+})
 
 function renderCell(row: PinRow, column: BusinessColumn) {
   const field = column.key
@@ -224,6 +258,8 @@ watch(() => JSON.stringify(fields.value), () => {
 })
 const { checkedRowKeys, drawerVisible, handleAdd } = useTableOperate(tableRows, 'key', getData)
 const tableContainer = useTemplateRef<HTMLElement>('tableContainer')
+const dataTableRef = useTemplateRef<DataTableInst>('dataTable')
+const listContainerRef = useTemplateRef<HTMLElement>('listContainer')
 const { width: tableWidth } = useElementSize(tableContainer)
 // Naive UI 的 virtual-scroll-x 会按固定像素宽渲染表体，当总列宽小于容器宽时表头会被拉伸导致错列；
 // 仅在总列宽确实超出容器内部宽度时开启 virtual-scroll-x，此时原生表头 min-width 等于 scrollX，与表体像素级对齐。
@@ -255,14 +291,50 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
     window.$message?.error(error instanceof Error ? error.message : String(error))
   }
 }
+
+async function scrollToRow(rowKey: string) {
+  if (!rowKey || !allRows.value.some(row => row.key === rowKey))
+    return
+  if (!rows.value.some(row => row.key === rowKey)) {
+    search.value = ''
+    searchColumn.value = 'all'
+    await nextTick()
+  }
+  await nextTick()
+  const index = tableRows.value.findIndex(row => row.key === rowKey)
+  if (index < 0)
+    return
+  if (props.viewMode === 'list') {
+    const el = listContainerRef.value?.querySelector<HTMLElement>(`[data-pin-row-key="${CSS.escape(rowKey)}"]`)
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    return
+  }
+  dataTableRef.value?.scrollTo({
+    top: Math.max(0, (index - 2) * tableRowHeight.value),
+    behavior: 'smooth',
+  })
+}
+
+watch(
+  () => [props.selection?.entityId, props.selection?.scrollRequest] as const,
+  ([entityId, scrollRequest]) => {
+    if (entityId && scrollRequest)
+      void scrollToRow(entityId)
+  },
+)
 </script>
 
 <template>
-  <section class="pin-table-editor h-full min-h-0 min-w-0 flex flex-col select-text p-12px text-base-text" aria-label="Pin Table">
+  <section class="pin-table-editor h-full min-h-0 min-w-0 flex flex-col select-text p-12px text-base-text" aria-label="Pin Table" @click="handleContainerClick">
     <div class="mb-12px flex shrink-0 flex-wrap items-center justify-between gap-12px">
-      <h2 class="font-600 text-ui-14">
-        PIN TABLE
-      </h2>
+      <div class="flex items-center gap-8px">
+        <h2 class="font-600 text-ui-14">
+          PIN TABLE
+        </h2>
+        <NTag v-if="issues.length" type="error" size="small" :bordered="false">
+          {{ issues.length }} 个校验问题
+        </NTag>
+      </div>
       <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="!checkedRowKeys.length" :loading="loading" @add="handleAdd" @delete="remove(checkedRowKeys)" @refresh="getData" />
     </div>
     <div class="mb-12px flex shrink-0 flex-wrap items-center gap-8px">
@@ -273,7 +345,7 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
         </template>
       </NInput>
     </div>
-    <div v-if="viewMode === 'list'" class="min-h-0 flex flex-col flex-1 gap-8px overflow-y-auto">
+    <div v-if="viewMode === 'list'" ref="listContainer" class="min-h-0 flex flex-col flex-1 gap-8px overflow-y-auto">
       <div
         v-if="!tableRows.length"
         class="border border-[var(--border-color)] rounded-[var(--theme-radius)] py-24px text-center text-[var(--text-muted)] text-ui-13"
@@ -283,10 +355,13 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
       <div
         v-for="row in tableRows"
         :key="row.key"
+        :data-pin-row-key="row.key"
         class="flex cursor-pointer items-center justify-between gap-12px border rounded-[var(--theme-radius)] px-12px py-8px transition-colors"
         :class="row.key === selectedKey
           ? 'border-primary bg-primary/10'
-          : 'border-[var(--border-color)] bg-container hover:bg-[var(--hover-color)]'"
+          : issueRowKeys.has(row.key)
+            ? 'border-error/60 bg-error/10 hover:bg-error/15'
+            : 'border-[var(--border-color)] bg-container hover:bg-[var(--hover-color)]'"
         @click="selectRow(row)"
       >
         <div class="min-w-0 flex flex-wrap items-center gap-x-16px gap-y-4px">
@@ -314,13 +389,14 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
     </div>
     <div v-else ref="tableContainer" class="min-h-0 flex flex-col flex-1">
       <NDataTable
+        ref="dataTable"
         v-model:checked-row-keys="checkedRowKeys"
         class="min-h-0 flex-1"
         :class="{ 'pin-table-virtual-x': enableVirtualX }"
         :columns="tableColumns"
         :data="tableRows"
         :row-key="(row: PinRow) => row.key"
-        :row-class-name="(row: PinRow) => row.key === selectedKey ? 'pin-row-selected' : ''"
+        :row-class-name="(row: PinRow) => [row.key === selectedKey ? 'pin-row-selected' : '', issueRowKeys.has(row.key) ? 'pin-row-error' : ''].filter(Boolean).join(' ')"
         :row-props="(row: PinRow) => ({ 'onClick': () => { selectRow(row) }, 'aria-selected': row.key === selectedKey, 'style': { height: `${tableRowHeight}px` } })"
         :scroll-x="scrollX"
         flex-height
@@ -354,4 +430,12 @@ function submitAdd(draft: PinDraft, kind: 'individualPins' | 'pinGroups') {
 .pin-table-virtual-x :deep(.v-vl .n-data-table-td--fixed-right ~ .n-data-table-td--fixed-right) { margin-left: 0; }
 .pin-table-virtual-x :deep(.v-vl .n-data-table-td--center-align),
 .pin-table-virtual-x :deep(.v-vl .n-data-table-td--selection) { justify-content: center; }
+
+:deep(.pin-row-error > td) {
+  background-color: rgb(241 76 76 / 0.1) !important;
+}
+
+:deep(.pin-row-selected > td) {
+  background-color: var(--active-color) !important;
+}
 </style>

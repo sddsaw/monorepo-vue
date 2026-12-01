@@ -91,20 +91,6 @@ const local: Schema = {
       },
       recommendColor: '应用推荐算法的颜色',
       recommendColorDesc: '推荐颜色的算法参照',
-      preset: {
-        appearanceHint: '仅应用外观，保留面板布局和水印设置；应用后仍可调整颜色、字号与圆角。',
-        unity: {
-          name: 'Unity Editor Dark',
-          desc: '参考 Unity 6.6：中灰面板、深色工具栏、蓝色高亮与小圆角。',
-        },
-        title: '主题预设',
-        apply: '应用',
-        applySuccess: '预设应用成功',
-        azir: {
-          name: 'Azir的预设',
-          desc: '是 Azir 比较喜欢的莫兰迪色系冷淡风',
-        },
-      },
     },
     layout: {
       layoutMode: {

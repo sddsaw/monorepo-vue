@@ -381,7 +381,7 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
 
 <template>
   <section
-    class="workbench-editor relative min-h-0 min-w-0 flex-1 overflow-hidden border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-container"
+    class="workbench-editor relative min-h-0 min-w-0 flex-1 overflow-hidden border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-[var(--panel-bg-color)]"
   >
     <div
       ref="dockview"
@@ -424,7 +424,7 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
   width: 100%;
   height: 100%;
   --dv-background-color: rgb(var(--layout-bg-color));
-  --dv-group-view-background-color: rgb(var(--container-bg-color));
+  --dv-group-view-background-color: rgb(var(--layout-bg-color));
   --dv-tabs-and-actions-container-background-color: var(--tab-bar-bg-color);
   --dv-activegroup-visiblepanel-tab-background-color: transparent;
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
@@ -496,7 +496,7 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tabs-and-actions-container.is-overflowing) {
-  background: linear-gradient(to top, rgb(var(--container-bg-color)) 6px, var(--tab-bar-bg-color) 6px);
+  background: linear-gradient(to top, var(--tab-active-bg-color) 6px, var(--tab-bar-bg-color) 6px);
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tabs-container > .tab::after) {
@@ -534,7 +534,7 @@ function openTabMenuFromKeyboard(event: KeyboardEvent) {
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab.active-tab .dock-chrome-background),
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab.active-tab:hover .dock-chrome-background) {
-  color: var(--dock-tab-active-bg);
+  color: var(--tab-active-bg-color);
 }
 
 .workbench-dockview[data-tab-mode='chrome'] :deep(.tab .dock-tab-button:hover) {

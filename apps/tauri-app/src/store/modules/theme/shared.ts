@@ -18,19 +18,34 @@ export function normalizeThemeSettings(value: Partial<App.Theme.ThemeSetting> | 
 
   // 迁移旧默认浅色/暗色底色缓存，避免本地缓存覆盖新默认背景层次（自定义预设不受影响）。
   if (
-    settings.tokens.light.colors.container === 'rgb(255, 255, 255)'
-    && settings.tokens.light.colors.layout === 'rgb(243, 243, 243)'
+    (
+      settings.tokens.light.colors.container === 'rgb(255, 255, 255)'
+      && settings.tokens.light.colors.layout === 'rgb(243, 243, 243)'
+    )
+    || (
+      settings.tokens.light.colors.container === 'rgb(247, 248, 250)'
+      && settings.tokens.light.colors.layout === 'rgb(247, 248, 250)'
+    )
   ) {
     settings.tokens.light.colors.container = themeSettings.tokens.light.colors.container
     settings.tokens.light.colors.layout = themeSettings.tokens.light.colors.layout
   }
-  const defaultDarkContainer = themeSettings.tokens.dark?.colors?.container
+  const defaultDarkTokens = themeSettings.tokens.dark
   if (
-    defaultDarkContainer
-    && settings.tokens.dark?.colors?.container === 'rgb(30, 30, 30)'
-    && settings.tokens.dark?.colors?.layout === 'rgb(24, 24, 24)'
+    defaultDarkTokens
+    && (
+      (
+        settings.tokens.dark?.colors?.container === 'rgb(30, 30, 30)'
+        && settings.tokens.dark?.colors?.layout === 'rgb(24, 24, 24)'
+      )
+      || (
+        settings.tokens.dark?.colors?.container === 'rgb(31, 31, 31)'
+        && settings.tokens.dark?.colors?.layout === 'rgb(24, 24, 24)'
+        && !settings.tokens.dark?.surfaces
+      )
+    )
   ) {
-    settings.tokens.dark.colors.container = defaultDarkContainer
+    settings.tokens.dark = structuredClone(defaultDarkTokens)
   }
 
   return settings
@@ -267,8 +282,8 @@ export function getThemeSurfaceColors(settings: App.Theme.ThemeSetting, darkMode
   const text = colors['base-text']
   const surfaces = { ...light.surfaces, ...(darkMode ? dark?.surfaces : {}) }
   return {
-    tabBar: surfaces.tabBar ?? colors.layout,
-    tabActive: surfaces.tabActive ?? colors.container,
+    tabBar: surfaces.tabBar ?? colors.container,
+    tabActive: surfaces.tabActive ?? colors.layout,
     tabHover: surfaces.tabHover ?? surfaces.hover ?? addColorAlpha(text, 0.08),
     container: colors.container,
     layout: colors.layout,
@@ -298,38 +313,17 @@ export function getNaiveTheme(
 ) {
   const modeColors = getModeThemeColors(colors, settings.tokens, darkMode, settings.isInfoFollowPrimary)
   const { primary: colorLoading } = modeColors
-  const surface = getThemeSurfaceColors(settings, darkMode)
-  const inputBorder = `1px solid ${surface.border}`
 
+  // 仅同步排版、圆角与品牌/状态色，不覆盖 Naive UI 自身的明暗表面、文字与边框主题。
   const theme: GlobalThemeOverrides = {
     common: {
       ...getTypographyTheme(settings.fontSize),
       ...getNaiveThemeColors(modeColors, settings.recommendColor, darkMode),
       fontFamily: 'system-ui, sans-serif',
-      bodyColor: surface.layout,
-      cardColor: surface.container,
-      modalColor: surface.container,
-      popoverColor: surface.container,
-      tableColor: surface.container,
-      inputColor: surface.input,
-      textColorBase: surface.text,
-      textColor1: surface.text,
-      textColor2: surface.muted,
-      textColor3: surface.muted,
-      borderColor: surface.border,
-      dividerColor: surface.border,
       borderRadius: `${settings.themeRadius}px`,
     },
     Card: { borderRadius: `${settings.themeRadius}px` },
-    // 暗色主题默认使用透明边框，与统一面板背景重合时无法辨认输入区域。
-    Input: {
-      color: surface.input,
-      borderRadius: `${settings.themeRadius}px`,
-      border: inputBorder,
-      borderDisabled: inputBorder,
-      groupLabelBorder: inputBorder,
-    },
-    InternalSelection: { border: inputBorder, color: surface.input },
+    Input: { borderRadius: `${settings.themeRadius}px` },
     Alert: { borderRadius: `${settings.themeRadius}px` },
     LoadingBar: {
       colorLoading,

@@ -7,14 +7,31 @@ const props = defineProps<{
   assembly: AssemblyInspectorModel
   selected: InstrumentCard | undefined
   expansion: number
+  cardErrors?: ReadonlyMap<string, readonly string[]>
+  assemblyErrors?: readonly string[]
 }>()
 
 const emit = defineEmits<{
   clearSelection: []
   stepCard: [delta: -1 | 1]
+  selectCard: [id: string]
 }>()
 
 const copiedValue = ref<string | null>(null)
+
+const selectedErrors = computed<readonly string[]>(() => {
+  if (!props.selected)
+    return []
+  return props.cardErrors?.get(props.selected.id) ?? []
+})
+
+const errorCardEntries = computed(() => {
+  if (!props.cardErrors?.size)
+    return []
+  return props.assembly.cards
+    .map(card => ({ card, messages: props.cardErrors?.get(card.id) ?? [] }))
+    .filter(entry => entry.messages.length > 0)
+})
 
 const resourceMetrics = computed(() => {
   const card = props.selected
@@ -74,6 +91,9 @@ async function copyText(value: string) {
         <NTag size="small" :type="selected.isFiller ? 'default' : 'primary'" :bordered="false">
           {{ selected.isFiller ? '空槽盲板' : '已抽出' }}
         </NTag>
+        <NTag v-if="selectedErrors.length" size="small" type="error" :bordered="false">
+          异常 {{ selectedErrors.length }}
+        </NTag>
       </div>
 
       <h2>{{ selected.moduleType }}</h2>
@@ -83,6 +103,18 @@ async function copyText(value: string) {
       <p class="detail-copy">
         {{ selected.description }}
       </p>
+
+      <div v-if="selectedErrors.length" class="error-panel" role="alert">
+        <div class="error-panel-title">
+          <span>板卡异常诊断</span>
+          <span class="error-count-pill">{{ selectedErrors.length }}</span>
+        </div>
+        <ul class="error-message-list">
+          <li v-for="(msg, idx) in selectedErrors" :key="idx">
+            {{ msg }}
+          </li>
+        </ul>
+      </div>
 
       <div v-if="resourceMetrics.length" class="resource-grid">
         <div v-for="metric in resourceMetrics" :key="metric.label" class="resource-chip">
@@ -147,6 +179,35 @@ async function copyText(value: string) {
       <p class="detail-copy">
         点击测试头外壳展开内部结构，或直接从左侧选择任意子槽位抽出板卡查看硬件参数。
       </p>
+
+      <div v-if="assemblyErrors?.length || errorCardEntries.length" class="error-panel" role="alert">
+        <div class="error-panel-title">
+          <span>异常板卡定位</span>
+          <span class="error-count-pill">
+            {{ (assemblyErrors?.length ?? 0) + errorCardEntries.reduce((sum, item) => sum + item.messages.length, 0) }}
+          </span>
+        </div>
+        <ul v-if="assemblyErrors?.length" class="error-message-list">
+          <li v-for="(msg, idx) in assemblyErrors" :key="`asm-${idx}`">
+            {{ msg }}
+          </li>
+        </ul>
+        <div v-if="errorCardEntries.length" class="error-card-links">
+          <button
+            v-for="entry in errorCardEntries"
+            :key="entry.card.id"
+            type="button"
+            class="error-card-link"
+            @click="emit('selectCard', entry.card.id)"
+          >
+            <span class="error-card-link-head">
+              <strong>SUBSLOT {{ String(entry.card.subSlot).padStart(2, '0') }} · {{ entry.card.moduleType }}</strong>
+              <span class="error-count-pill">{{ entry.messages.length }}</span>
+            </span>
+            <small>{{ entry.messages[0] }}</small>
+          </button>
+        </div>
+      </div>
 
       <dl>
         <div>
@@ -486,5 +547,96 @@ kbd {
   font-size: max(10px, calc(var(--app-font-size, 14px) * 10 / 14));
   line-height: 1.6;
   color: var(--text-muted);
+}
+
+.error-panel {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--theme-radius);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: max(11px, calc(var(--app-font-size, 14px) * 12 / 14));
+  font-weight: 600;
+  color: #ef4444;
+}
+
+.error-count-pill {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: #dc2626;
+}
+
+.error-message-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: max(11px, calc(var(--app-font-size, 14px) * 12 / 14));
+  line-height: 1.5;
+  color: rgb(var(--base-text-color));
+}
+
+.error-card-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.error-card-link {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: var(--theme-radius);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgb(var(--container-bg-color));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.error-card-link:hover {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.error-card-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: max(11px, calc(var(--app-font-size, 14px) * 12 / 14));
+}
+
+.error-card-link small {
+  color: var(--text-muted);
+  font-size: max(10px, calc(var(--app-font-size, 14px) * 11 / 14));
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

@@ -87,6 +87,18 @@ export async function openLogDir(): Promise<void> {
 }
 
 /**
+ * 弹出系统“打开方式”弹窗，由用户选择第三方应用打开指定本地文件
+ */
+export async function openFileWithDialog(path: string): Promise<void> {
+  if (!isTauri()) {
+    logger.warn('在 Web 模拟模式下不支持调用系统打开方式弹窗')
+    return
+  }
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('open_file_with_dialog', { path })
+}
+
+/**
  * 重启桌面应用程序
  */
 export async function restartApp(): Promise<void> {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { InspectorTabConfig } from '@/views/workbench/constants/tpRegistry'
 import { SvgIcon } from '@sa/components'
+import { NBadge } from 'naive-ui'
 import { computed, ref, shallowRef, useId, useTemplateRef } from 'vue'
 import ResizeHandle from '@/components/ResizeHandle/index.vue'
 import { setupIconifyOffline } from '@/plugins/iconify'
@@ -62,6 +63,12 @@ const activeTab = computed<string>({
 
 function getPanelInstanceKey(tab: InspectorTabConfig): string {
   return `${tpStore.projectSession}:${activeWorkbenchTab.value?.id ?? 'default'}:${tab.id}`
+}
+
+function getTabBadge(tab: InspectorTabConfig): number {
+  if (!tab.badge || !runtimeContext.value)
+    return 0
+  return tab.badge(runtimeContext.value)
 }
 
 const tabId = useId()
@@ -148,6 +155,13 @@ function handleResize() {
           <span class="sidebar-tab-background" aria-hidden="true" />
           <SvgIcon v-if="tab.icon" :icon="tab.icon" class="shrink-0 text-ui-16" aria-hidden="true" />
           <span>{{ tab.label }}</span>
+          <NBadge
+            v-if="getTabBadge(tab) > 0"
+            :value="getTabBadge(tab)"
+            type="error"
+            size="small"
+            class="ml-2px"
+          />
         </button>
       </div>
       <div
@@ -184,7 +198,7 @@ function handleResize() {
   overflow-x: auto;
   padding-right: 8px;
   border-bottom: 1px solid var(--border-color);
-  background: var(--panel-bg-color);
+  background: rgb(var(--container-bg-color));
   scrollbar-width: thin;
 }
 
@@ -227,7 +241,7 @@ function handleResize() {
 }
 
 .sidebar-tab.is-active .sidebar-tab-background {
-  color: var(--active-color);
+  color: var(--panel-bg-color);
 }
 
 /* The selected tab joins its panel; the first tab stays flush with the left edge. */
@@ -285,7 +299,7 @@ function handleResize() {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 12px;
+  padding: 6px;
   background: var(--panel-bg-color);
   color: rgb(var(--base-text-color));
 }

@@ -50,7 +50,7 @@ const breadcrumbTitle = computed(() =>
 <template>
   <div
     v-if="currentTab"
-    class="flex flex-wrap select-none items-center justify-between gap-x-3 border-b border-[var(--border-color)] bg-container px-12px text-[var(--text-muted)] text-ui-12 min-h-ui-26"
+    class="flex flex-wrap select-none items-center justify-between gap-x-3 border-b border-[var(--border-color)] bg-layout px-12px text-[var(--text-muted)] text-ui-12 min-h-ui-26"
   >
     <!-- 左侧：UI 库 n-breadcrumb 面包屑导航 -->
     <NBreadcrumb separator="›" class="min-w-0 flex-1 overflow-hidden text-ui-11" :title="breadcrumbTitle">

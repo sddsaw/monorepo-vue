@@ -105,17 +105,6 @@ export interface Schema {
       themeRadius: {
         title: string
       }
-      preset: {
-        title: string
-        apply: string
-        applySuccess: string
-        [key: string]:
-          | {
-            name: string
-            desc: string
-          }
-          | string
-      }
     }
     layout: {
       layoutMode: { title: string } & Record<ThemeLayoutMode, string> & {

@@ -1,15 +1,15 @@
 <script setup lang="ts">
+import type { ChromeTabItem } from '@/components/ChromeTabs/index.vue'
 import {
   NBadge,
   NButton,
   NEmpty,
   NScrollbar,
-  NTabPane,
-  NTabs,
   NTag,
   NTooltip,
 } from 'naive-ui'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ChromeTabs from '@/components/ChromeTabs/index.vue'
 import ResizeHandle from '@/components/ResizeHandle/index.vue'
 import { useTpStore } from '@/store/modules/tp'
 import { useWorkbenchLayoutStore } from '@/store/modules/workbenchLayout'
@@ -24,6 +24,11 @@ const tpStore = useTpStore()
 const layoutStore = useWorkbenchLayoutStore()
 
 const activeTab = ref<'problems' | 'logs' | 'output'>('problems')
+const bottomTabs: ChromeTabItem[] = [
+  { key: 'problems', label: '问题 (Problems)', icon: 'ri:error-warning-line' },
+  { key: 'logs', label: '本地日志 (Logs)', icon: 'ri:file-list-3-line' },
+  { key: 'output', label: '输出 (Output)', icon: 'ri:terminal-box-line' },
+]
 const panelHeight = ref<number>(180)
 const isMaximized = ref(false)
 const previousHeight = ref<number>(180)
@@ -105,124 +110,28 @@ function toggleMaximize() {
       class="z-20 w-full flex flex-col shrink-0 select-none overflow-hidden border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-[var(--panel-bg-color)] text-xs"
     >
       <div class="min-h-0 flex flex-col flex-1 overflow-hidden">
-        <NTabs
-          v-model:value="activeTab"
-          type="line"
-          size="small"
-          class="bottom-panel-tabs h-full flex flex-col"
-          pane-class="min-h-0 flex-1 overflow-hidden !p-0"
+        <ChromeTabs
+          v-model="activeTab"
+          :items="bottomTabs"
+          class="bottom-chrome-tabs shrink-0 border-b border-[var(--border-color)]"
         >
-          <!-- 1. 问题 (Problems) 标签页 -->
-          <NTabPane name="problems">
-            <template #tab>
-              <div class="flex items-center gap-1.5">
-                <SvgIcon icon="ri:error-warning-line" class="text-ui-13" />
-                <span>问题 (Problems)</span>
-                <NBadge
-                  :value="tpStore.validationResult.errors.length"
-                  :type="tpStore.validationResult.errors.length > 0 ? 'error' : 'default'"
-                  :color="tpStore.validationResult.errors.length > 0 ? undefined : 'var(--hover-color)'"
-                  :show-zero="true"
-                  size="small"
-                />
-              </div>
-            </template>
+          <template #default="{ item }">
+            <span class="inline-flex items-center gap-1.5">
+              <span>{{ item.label }}</span>
+              <NBadge
+                v-if="item.key === 'problems'"
+                :value="tpStore.validationResult.errors.length"
+                :type="tpStore.validationResult.errors.length > 0 ? 'error' : 'default'"
+                :color="tpStore.validationResult.errors.length > 0 ? undefined : 'var(--hover-color)'"
+                :show-zero="true"
+                size="small"
+              />
+            </span>
+          </template>
 
-            <NScrollbar class="h-full">
-              <div class="p-3 text-xs">
-                <!-- 无问题状态：NEmpty 展示成功反馈 -->
-                <div v-if="tpStore.validationResult.errors.length === 0" class="py-6">
-                  <NEmpty description="当前测试程序未检测到 DRC 规则或上下限错误" size="small">
-                    <template #icon>
-                      <SvgIcon icon="ri:checkbox-circle-line" class="text-success text-ui-28" />
-                    </template>
-                    <template #extra>
-                      <NButton size="tiny" quaternary class="text-xs" @click="tpStore.runValidation()">
-                        <template #icon>
-                          <SvgIcon icon="ri:refresh-line" class="text-ui-12" />
-                        </template>
-                        重新校验 DRC
-                      </NButton>
-                    </template>
-                  </NEmpty>
-                </div>
-
-                <!-- 存在校验错误：列表化展示 -->
-                <div v-else class="select-text space-y-1.5">
-                  <div
-                    v-for="(err, idx) in tpStore.validationResult.errors"
-                    :key="idx"
-                    class="group flex cursor-pointer items-start gap-2.5 border border-transparent rounded p-2 transition-colors hover:border-error/40 hover:bg-error/25"
-                  >
-                    <SvgIcon icon="ri:close-circle-fill" class="mt-0.5 shrink-0 text-error text-ui-15" />
-                    <span class="flex-1 select-text text-error leading-relaxed">{{ err }}</span>
-                    <NTag type="error" size="tiny" :bordered="false" class="shrink-0 font-mono text-ui-10">
-                      DRC
-                    </NTag>
-                  </div>
-                </div>
-              </div>
-            </NScrollbar>
-          </NTabPane>
-
-          <!-- 2. 本地日志 (Logs) 标签页 -->
-          <NTabPane name="logs">
-            <template #tab>
-              <div class="flex items-center gap-1.5">
-                <SvgIcon icon="ri:file-list-3-line" class="text-ui-13" />
-                <span>本地日志 (Logs)</span>
-              </div>
-            </template>
-
-            <NScrollbar class="h-full">
-              <div class="select-text p-3 text-xs text-base-text space-y-2">
-                <div v-if="logsCleared" class="py-4 text-center text-[var(--text-muted)] italic">
-                  日志已清空
-                </div>
-                <template v-else>
-                  <div class="flex items-start gap-2 text-[var(--text-muted)]">
-                    <NTag size="tiny" type="info" :bordered="false" class="shrink-0 font-mono text-ui-10">
-                      INFO
-                    </NTag>
-                    <span class="text-[var(--text-muted)]">ATE Studio 日志系统就绪，已关联本地 rolling app.log</span>
-                  </div>
-                  <div v-if="tpStore.fileName" class="flex items-start gap-2">
-                    <NTag size="tiny" type="info" :bordered="false" class="shrink-0 font-mono text-ui-10">
-                      INFO
-                    </NTag>
-                    <span class="text-primary">已加载测试程序: {{ tpStore.filePath }}</span>
-                  </div>
-                  <div v-if="tpStore.isDirty" class="flex items-start gap-2">
-                    <NTag size="tiny" type="warning" :bordered="false" class="shrink-0 font-mono text-ui-10">
-                      WARN
-                    </NTag>
-                    <span class="text-warning">检测到未保存的脏数据修改</span>
-                  </div>
-                </template>
-              </div>
-            </NScrollbar>
-          </NTabPane>
-
-          <!-- 3. 输出 (Output) 标签页 -->
-          <NTabPane name="output" display-directive="show">
-            <template #tab>
-              <div class="flex items-center gap-1.5">
-                <SvgIcon icon="ri:terminal-box-line" class="text-ui-13" />
-                <span>输出 (Output)</span>
-              </div>
-            </template>
-
-            <OutputTerminal
-              ref="outputTerminalRef"
-              :active="layoutStore.bottomPanelVisible && activeTab === 'output'"
-              :adapter-name="tpStore.activeAdapter?.name"
-              :active-tabs-count="tpStore.tabs.length"
-            />
-          </NTabPane>
-
-          <!-- 选项卡右侧操作区 (Suffix Slot) -->
-          <template #suffix>
-            <div class="flex items-center gap-1 pr-2">
+          <!-- 选项卡右侧操作区 -->
+          <template #actions>
+            <div class="flex items-center gap-1">
               <!-- 重新校验 DRC -->
               <NTooltip v-if="activeTab === 'problems'" placement="top" trigger="hover">
                 <template #trigger>
@@ -334,38 +243,94 @@ function toggleMaximize() {
               </NTooltip>
             </div>
           </template>
-        </NTabs>
+        </ChromeTabs>
+
+        <div class="min-h-0 flex-1 overflow-hidden">
+          <!-- 1. 问题 (Problems) 内容区 -->
+          <NScrollbar v-show="activeTab === 'problems'" class="h-full">
+            <div class="p-3 text-xs">
+              <!-- 无问题状态：NEmpty 展示成功反馈 -->
+              <div v-if="tpStore.validationResult.errors.length === 0" class="py-6">
+                <NEmpty description="当前测试程序未检测到 DRC 规则或上下限错误" size="small">
+                  <template #icon>
+                    <SvgIcon icon="ri:checkbox-circle-line" class="text-success text-ui-28" />
+                  </template>
+                  <template #extra>
+                    <NButton size="tiny" quaternary class="text-xs" @click="tpStore.runValidation()">
+                      <template #icon>
+                        <SvgIcon icon="ri:refresh-line" class="text-ui-12" />
+                      </template>
+                      重新校验 DRC
+                    </NButton>
+                  </template>
+                </NEmpty>
+              </div>
+
+              <!-- 存在校验错误：列表化展示 -->
+              <div v-else class="select-text space-y-1.5">
+                <div
+                  v-for="(err, idx) in tpStore.validationResult.errors"
+                  :key="idx"
+                  class="group flex cursor-pointer items-start gap-2.5 border border-transparent rounded p-2 transition-colors hover:border-error/40 hover:bg-error/25"
+                >
+                  <SvgIcon icon="ri:close-circle-fill" class="mt-0.5 shrink-0 text-error text-ui-15" />
+                  <span class="flex-1 select-text text-error leading-relaxed">{{ err }}</span>
+                  <NTag type="error" size="tiny" :bordered="false" class="shrink-0 font-mono text-ui-10">
+                    DRC
+                  </NTag>
+                </div>
+              </div>
+            </div>
+          </NScrollbar>
+
+          <!-- 2. 本地日志 (Logs) 内容区 -->
+          <NScrollbar v-show="activeTab === 'logs'" class="h-full">
+            <div class="select-text p-3 text-xs text-base-text space-y-2">
+              <div v-if="logsCleared" class="py-4 text-center text-[var(--text-muted)] italic">
+                日志已清空
+              </div>
+              <template v-else>
+                <div class="flex items-start gap-2 text-[var(--text-muted)]">
+                  <NTag size="tiny" type="info" :bordered="false" class="shrink-0 font-mono text-ui-10">
+                    INFO
+                  </NTag>
+                  <span class="text-[var(--text-muted)]">ATE Studio 日志系统就绪，已关联本地 rolling app.log</span>
+                </div>
+                <div v-if="tpStore.fileName" class="flex items-start gap-2">
+                  <NTag size="tiny" type="info" :bordered="false" class="shrink-0 font-mono text-ui-10">
+                    INFO
+                  </NTag>
+                  <span class="text-primary">已加载测试程序: {{ tpStore.filePath }}</span>
+                </div>
+                <div v-if="tpStore.isDirty" class="flex items-start gap-2">
+                  <NTag size="tiny" type="warning" :bordered="false" class="shrink-0 font-mono text-ui-10">
+                    WARN
+                  </NTag>
+                  <span class="text-warning">检测到未保存的脏数据修改</span>
+                </div>
+              </template>
+            </div>
+          </NScrollbar>
+
+          <!-- 3. 输出 (Output) 内容区 -->
+          <div v-show="activeTab === 'output'" class="h-full">
+            <OutputTerminal
+              ref="outputTerminalRef"
+              :active="layoutStore.bottomPanelVisible && activeTab === 'output'"
+              :adapter-name="tpStore.activeAdapter?.name"
+              :active-tabs-count="tpStore.tabs.length"
+            />
+          </div>
+        </div>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.bottom-panel-tabs {
+.bottom-chrome-tabs {
   --bottom-panel-tab-height: max(32px, calc(var(--app-font-size, 14px) * 32 / 14));
-}
-
-:deep(.n-tabs-nav) {
-  height: var(--bottom-panel-tab-height);
-  flex-shrink: 0;
-  box-sizing: border-box;
-  background-color: rgb(var(--layout-bg-color));
-  border-bottom: 1px solid var(--border-color);
-  padding: 0 8px;
-}
-
-:deep(.n-tabs-tab) {
-  height: calc(var(--bottom-panel-tab-height) - 1px);
-  box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-:deep(.n-tabs-nav-scroll-content) {
-  gap: 8px;
-}
-
-:deep(.n-tab-pane) {
-  box-sizing: border-box;
+  min-height: var(--bottom-panel-tab-height);
+  font-size: var(--app-font-size, 12px);
 }
 </style>

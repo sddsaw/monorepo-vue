@@ -91,20 +91,6 @@ const local: Schema = {
       },
       recommendColor: 'Apply Recommended Color Algorithm',
       recommendColorDesc: 'The recommended color algorithm refers to',
-      preset: {
-        appearanceHint: 'Applies appearance only, keeping panel layout and watermark settings. Colors, font size and corners remain adjustable.',
-        unity: {
-          name: 'Unity Editor Dark',
-          desc: 'Inspired by Unity 6.6: gray panels, dark toolbars, blue accents and subtle corners.',
-        },
-        title: 'Theme Presets',
-        apply: 'Apply',
-        applySuccess: 'Preset applied successfully',
-        azir: {
-          name: 'Azir\'s Preset',
-          desc: 'It is a cold and elegant preset that Azir likes',
-        },
-      },
     },
     layout: {
       layoutMode: {

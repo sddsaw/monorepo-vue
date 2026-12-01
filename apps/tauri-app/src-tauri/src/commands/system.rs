@@ -48,6 +48,36 @@ pub async fn open_log_dir(app: tauri::AppHandle) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub async fn open_file_with_dialog(app: tauri::AppHandle, path: String) -> AppResult<()> {
+    use std::path::Path;
+
+    let normalized = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let target = Path::new(normalized);
+    if !target.exists() {
+        return Err(crate::error::AppError::Custom(format!("文件不存在: {}", normalized)));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let _ = &app;
+        std::process::Command::new("rundll32.exe")
+            .args(["shell32.dll,OpenAs_RunDLL", normalized])
+            .spawn()
+            .map_err(|e| crate::error::AppError::Io(e.to_string()))?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .open_path(normalized, None::<&str>)
+            .map_err(|e| crate::error::AppError::Io(e.to_string()))?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
 pub fn restart_app(app: tauri::AppHandle) {
     app.restart();
 }

@@ -98,7 +98,7 @@ async function main() {
     // Mount the same editor with its explicit opt-in to exercise column operations.
     await page.evaluate(async () => {
       const { createApp, h } = await import('/node_modules/.vite/deps/vue.js')
-      const { default: PinTableEditor } = await import('/src/views/workbench/components/business/pin-map/PinTableEditor.vue')
+      const { default: PinTableEditor } = await import('/src/views/workbench/components/business/pin-map/index.vue')
       const { useTpStore } = await import('/src/store/modules/tp/index.ts')
       const store = useTpStore()
       const index = store.rawJson.definitions.findIndex(file => file.type === 'pinmap')

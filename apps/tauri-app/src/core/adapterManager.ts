@@ -113,6 +113,142 @@ export const pinMapAdapter: TPModuleAdapter = {
 }
 
 /**
+ * 通道映射适配器 (ChannelMap)
+ * 匹配：ChannelMap.json、*_channelmap.json 或 DefFileType 为 channelmap 的 JSON
+ */
+export const channelMapAdapter: TPModuleAdapter = {
+  id: 'adapter.channel-map',
+  name: '通道映射定义适配器',
+  match: (fileName, json) => {
+    return /^ChannelMap.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'channelmap')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'channelmap-full-table', label: 'Channel Map', nodeType: 'file', icon: 'ri:table-line', componentKey: 'ChannelTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 测试流表适配器 (FlowTable)
+ * 匹配：FlowTable.json、*_flowtable.json 或 DefFileType 为 flowtable 的 JSON
+ */
+export const flowTableAdapter: TPModuleAdapter = {
+  id: 'adapter.flow-table',
+  name: '测试流表定义适配器',
+  match: (fileName, json) => {
+    return /^FlowTable.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'flowtable')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'flowtable-full-table', label: 'Flow', nodeType: 'file', icon: 'ri:table-line', componentKey: 'FlowTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 测试项表适配器 (TestInstance)
+ * 匹配：TestInstance.json、*_testinstance.json 或 DefFileType 为 testinstance 的 JSON
+ */
+export const testInstanceAdapter: TPModuleAdapter = {
+  id: 'adapter.test-instance',
+  name: '测试项定义适配器',
+  match: (fileName, json) => {
+    return /^TestInstance.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'testinstance')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'testinstance-full-table', label: 'Test Instances', nodeType: 'file', icon: 'ri:table-line', componentKey: 'TestInstanceTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 管脚电平表适配器 (PinLevels)
+ * 匹配：PinLevels.json、*_pinlevels.json 或 DefFileType 为 pinlevels 的 JSON
+ */
+export const pinLevelsAdapter: TPModuleAdapter = {
+  id: 'adapter.pin-levels',
+  name: '管脚电平定义适配器',
+  match: (fileName, json) => {
+    return /^PinLevels.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'pinlevels')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'pinlevels-full-table', label: 'Levels', nodeType: 'file', icon: 'ri:table-line', componentKey: 'PinLevelsTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 时序表适配器 (TimeSets / mtstimeset)
+ * 匹配：TimeSets*.json、timesetsbasic*.json 或 DefFileType 为 mtstimeset 的 JSON
+ */
+export const timeSetsAdapter: TPModuleAdapter = {
+  id: 'adapter.timesets',
+  name: '时序表定义适配器',
+  match: (fileName, json) => {
+    return /^TimeSets.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'mtstimeset')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'timesets-full-table', label: 'Timing', nodeType: 'file', icon: 'ri:table-line', componentKey: 'TimeSetsTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 模式集表适配器 (PatternSet)
+ * 匹配：PatternSet*.json、*_patternset.json 或 DefFileType 为 patternset 的 JSON
+ */
+export const patternSetAdapter: TPModuleAdapter = {
+  id: 'adapter.pattern-set',
+  name: '模式集定义适配器',
+  match: (fileName, json) => {
+    return /^PatternSet.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'patternset')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'patternset-full-table', label: 'Pattern Sets', nodeType: 'file', icon: 'ri:table-line', componentKey: 'PatternSetTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 全局规格表适配器 (GlobalSpec)
+ * 匹配：GlobalSpec*.json、*_globalspec.json 或 DefFileType 为 globalspec 的 JSON
+ */
+export const globalSpecAdapter: TPModuleAdapter = {
+  id: 'adapter.global-spec',
+  name: '全局规格定义适配器',
+  match: (fileName, json) => {
+    return /^GlobalSpec.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'globalspec')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'globalspec-full-table', label: 'Global Specs', nodeType: 'file', icon: 'ri:table-line', componentKey: 'GlobalSpecTable', dataPath: [] }]
+  },
+}
+
+/**
+ * 作业清单适配器 (JobList)
+ * 匹配：JobList*.json、*_joblist.json 或 DefFileType 为 joblist 的 JSON
+ */
+export const jobListAdapter: TPModuleAdapter = {
+  id: 'adapter.job-list',
+  name: '作业装配清单适配器',
+  match: (fileName, json) => {
+    return /^JobList.*\.json$/i.test(fileName) || (typeof json?.DefFileType === 'string' && json.DefFileType.trim().toLowerCase() === 'joblist')
+  },
+  buildTree: (json) => {
+    if (!json)
+      return []
+    return [{ id: 'joblist-graph', label: 'Job Composer', nodeType: 'file', icon: 'ri:node-tree', componentKey: 'JobListGraph', dataPath: [] }]
+  },
+}
+
+/**
  * 直流电平参数适配器 (Levels / Specs)
  * 匹配：Levels.json、Specs.json、*_spec.json
  */
@@ -219,6 +355,14 @@ export const genericJsonAdapter: TPModuleAdapter = {
 const registeredAdapters: TPModuleAdapter[] = [
   testFlowAdapter,
   pinMapAdapter,
+  channelMapAdapter,
+  flowTableAdapter,
+  testInstanceAdapter,
+  pinLevelsAdapter,
+  timeSetsAdapter,
+  patternSetAdapter,
+  globalSpecAdapter,
+  jobListAdapter,
   levelsAdapter,
   genericJsonAdapter, // 兜底适配器放在末尾
 ]

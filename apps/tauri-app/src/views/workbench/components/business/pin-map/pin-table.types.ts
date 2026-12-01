@@ -16,4 +16,19 @@ export interface PinRow extends PinDraft {
 export interface PinRowSelection {
   kind: 'pin-row'
   entityId: string
+  scrollRequest?: number
+}
+
+export type PinIssueScope = 'individualPins' | 'pinGroups' | 'other'
+export type PinIssueKind = 'empty-pin-name' | 'duplicate-pin-name'
+
+export interface PinIssue {
+  id: string
+  rowKey: string
+  rowNumber: number
+  pinName: string
+  groupName: string
+  scope: PinIssueScope
+  kind: PinIssueKind
+  message: string
 }

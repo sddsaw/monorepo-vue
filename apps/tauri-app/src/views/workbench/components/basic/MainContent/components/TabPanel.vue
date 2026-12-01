@@ -13,7 +13,7 @@ const wrapperScroll = computed(() => themeStore.layout.scrollMode === 'wrapper')
 
 <template>
   <section
-    class="dock-content h-full min-h-0 min-w-0 flex flex-col bg-container"
+    class="dock-content h-full min-h-0 min-w-0 flex flex-col bg-layout"
     :class="{ 'dock-content--wrapper': wrapperScroll }"
     @pointerdown.capture="emit('activate')"
     @focusin="emit('activate')"

@@ -1,5 +1,5 @@
 import type { BusinessRuntimeContext } from '../../../config/business/types'
-import type { DataPath, PinRow, PinRowSelection } from './pin-table.types'
+import type { DataPath, PinIssue, PinIssueScope, PinRow, PinRowSelection } from './pin-table.types'
 import type { BusinessColumn, ColumnValue } from '@/core/table-columns'
 import type { FieldDraft } from '@/store/modules/tp'
 import { isObject, readBusinessColumns, validColumnValue } from '@/core/table-columns'
@@ -107,4 +107,75 @@ export function readPinValue(row: PinRow, column: BusinessColumn): ColumnValue {
 
 export function isPinSelection(selection: unknown): selection is PinRowSelection {
   return isObject(selection) && selection.kind === 'pin-row' && typeof selection.entityId === 'string'
+}
+
+function getPinRowScope(row: PinRow, basePath: DataPath): PinIssueScope {
+  const segment = row.path[basePath.length]
+  if (segment === 'individualPins' || segment === 'pinGroups')
+    return segment
+  return 'other'
+}
+
+/** 对管脚表全量行进行规则校验（初始化及每次数据变更均可直接调用）。 */
+export function validatePinRows(rows: PinRow[], basePath: DataPath): PinIssue[] {
+  const issuesByRow = new Map<string, PinIssue[]>()
+  const buckets = new Map<string, { scope: PinIssueScope, rows: PinRow[] }>()
+
+  const pushIssue = (issue: PinIssue) => {
+    const list = issuesByRow.get(issue.rowKey) ?? []
+    list.push(issue)
+    issuesByRow.set(issue.rowKey, list)
+  }
+
+  for (const row of rows) {
+    const scope = getPinRowScope(row, basePath)
+    const trimmedName = row.pinName.trim()
+    if (!trimmedName) {
+      pushIssue({
+        id: `${row.key}:empty-pin-name`,
+        rowKey: row.key,
+        rowNumber: row.number,
+        pinName: row.pinName,
+        groupName: row.groupName,
+        scope,
+        kind: 'empty-pin-name',
+        message: 'Pin Name 不能为空',
+      })
+      continue
+    }
+
+    const normalizedName = trimmedName.toLowerCase()
+    const groupKey = scope === 'pinGroups' ? row.groupName.trim().toLowerCase() : ''
+    const bucketKey = `${scope}:${groupKey}:${normalizedName}`
+    const bucket = buckets.get(bucketKey) ?? { scope, rows: [] }
+    bucket.rows.push(row)
+    buckets.set(bucketKey, bucket)
+  }
+
+  for (const { scope, rows: groupRows } of buckets.values()) {
+    if (groupRows.length < 2)
+      continue
+    for (const row of groupRows) {
+      const trimmedName = row.pinName.trim()
+      const groupLabel = row.groupName.trim() || '未命名分组'
+      const message = scope === 'pinGroups'
+        ? `分组 "${groupLabel}" 中 Pin Name "${trimmedName}" 重复`
+        : scope === 'individualPins'
+          ? `独立管脚中 Pin Name "${trimmedName}" 重复`
+          : `Pin Name "${trimmedName}" 重复`
+      pushIssue({
+        id: `${row.key}:duplicate-pin-name`,
+        rowKey: row.key,
+        rowNumber: row.number,
+        pinName: trimmedName,
+        groupName: row.groupName,
+        scope,
+        kind: 'duplicate-pin-name',
+        message,
+      })
+    }
+  }
+
+  // 按表格行序返回，确保每一行重复都各自上报且顺序稳定。
+  return rows.flatMap(row => issuesByRow.get(row.key) ?? [])
 }

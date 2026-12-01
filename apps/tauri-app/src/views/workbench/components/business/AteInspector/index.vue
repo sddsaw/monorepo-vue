@@ -3,11 +3,12 @@ import type { CameraView, HardwareNodeData } from './model'
 import { SvgIcon } from '@sa/components'
 import { NButton, NTag } from 'naive-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getActiveTreeIssues } from '@/core/tree-errors'
 import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
 import DetailSidebar from './components/DetailSidebar.vue'
 import ModuleSidebar from './components/ModuleSidebar.vue'
-import { resolveAssemblyModel } from './model'
+import { resolveAssemblyErrors, resolveAssemblyModel } from './model'
 import { createAteScene } from './scene'
 
 defineOptions({ name: 'AteInspector' })
@@ -36,6 +37,24 @@ const assembly = computed(() => {
   void props.revision
   return resolveAssemblyModel(props.data, tpStore.getItemData(['configuration']))
 })
+
+const activeTreeIssues = computed(() => getActiveTreeIssues(
+  tpStore.treeData,
+  tpStore.activeAdapter?.id,
+  tpStore.validationResult.issues,
+))
+
+const assemblyErrorState = computed(() => resolveAssemblyErrors(
+  tpStore.treeData,
+  activeTreeIssues.value,
+  assembly.value.slot,
+  assembly.value.cards,
+  props.dataPath,
+))
+
+const cardErrors = computed(() => assemblyErrorState.value.cardErrors)
+const assemblyErrors = computed(() => assemblyErrorState.value.assemblyErrors)
+const errorCardIds = computed(() => [...cardErrors.value.keys()])
 
 const selected = computed(() =>
   assembly.value.cards.find(card => card.id === selectedId.value),
@@ -66,7 +85,17 @@ function syncScene() {
     rotate: rotate.value,
     xray: xray.value,
     dark: themeStore.darkMode,
+    errorIds: errorCardIds.value,
   })
+}
+
+function focusFirstErrorCard() {
+  const firstErrorCardId = errorCardIds.value[0]
+  if (!firstErrorCardId)
+    return
+  selectedId.value = firstErrorCardId
+  if (expansion.value < 60)
+    expansion.value = 100
 }
 
 function selectCard(id: string) {
@@ -191,7 +220,7 @@ function init() {
   }
 }
 
-watch([expansion, selectedId, hoveredId, rotate, xray, () => themeStore.darkMode], syncScene)
+watch([expansion, selectedId, hoveredId, rotate, xray, () => themeStore.darkMode, errorCardIds], syncScene)
 
 watch(expansion, (value) => {
   if (value === 0)
@@ -231,6 +260,17 @@ onBeforeUnmount(() => scene?.dispose())
             </NTag>
             <NTag size="small" :bordered="false">
               {{ assembly.isDemo ? '示意模型' : `已装配 ${assembly.populatedCount}/${assembly.subslotCount}` }}
+            </NTag>
+            <NTag
+              v-if="assemblyErrorState.totalCount > 0"
+              size="small"
+              type="error"
+              :bordered="false"
+              class="cursor-pointer"
+              title="点击定位到异常板卡"
+              @click="focusFirstErrorCard"
+            >
+              {{ assemblyErrorState.totalCount }} 项异常
             </NTag>
           </div>
           <div v-if="assembly.idprom !== '—'" class="header-meta">
@@ -272,6 +312,7 @@ onBeforeUnmount(() => scene?.dispose())
         :expansion="expansion"
         :selected-id="selectedId"
         :hovered-id="hoveredId"
+        :card-errors="cardErrors"
         @toggle-expand="toggleExpand"
         @select-card="selectCard"
         @hover-card="hoveredId = $event"
@@ -335,13 +376,21 @@ onBeforeUnmount(() => scene?.dispose())
               <span class="scene-indicator" />
               <span>
                 {{ selected ? `已抽出 SUBSLOT ${String(selected.subSlot).padStart(2, '0')} · ${selected.moduleType}` : expansion ? 'EXPLODED VIEW / 分解视图' : 'ASSEMBLED VIEW / 装配视图' }}
+                <template v-if="selected && cardErrors.get(selected.id)?.length">
+                  · {{ cardErrors.get(selected.id)!.length }} 项异常
+                </template>
               </span>
             </div>
 
             <div v-if="hoveredId" class="hover-badge">
               <template v-if="hoveredCard">
                 <span class="hover-dot" :style="{ background: hoveredCard.color }" />
-                <span>SUBSLOT {{ String(hoveredCard.subSlot).padStart(2, '0') }} · {{ hoveredCard.moduleType }}</span>
+                <span>
+                  SUBSLOT {{ String(hoveredCard.subSlot).padStart(2, '0') }} · {{ hoveredCard.moduleType }}
+                  <template v-if="cardErrors.get(hoveredCard.id)?.length">
+                    · {{ cardErrors.get(hoveredCard.id)!.length }} 项异常
+                  </template>
+                </span>
               </template>
               <template v-else-if="hoveredId === 'shell'">
                 <span>测试头外壳 · 点击{{ expansion > 0 ? '收起' : '展开' }}</span>
@@ -397,8 +446,11 @@ onBeforeUnmount(() => scene?.dispose())
         :assembly="assembly"
         :selected="selected"
         :expansion="expansion"
+        :card-errors="cardErrors"
+        :assembly-errors="assemblyErrors"
         @clear-selection="selectedId = null"
         @step-card="stepCard"
+        @select-card="selectCard"
       />
     </div>
   </section>

@@ -10,6 +10,10 @@
     "close"
   ],
   "codicon": [
+    "chrome-close",
+    "chrome-maximize",
+    "chrome-minimize",
+    "chrome-restore",
     "ellipsis",
     "layout-panel",
     "layout-panel-off",
@@ -35,6 +39,7 @@
     "menu-fold-right"
   ],
   "lucide": [
+    "arrow-left-right",
     "book-open",
     "chart-scatter",
     "circuit-board",
@@ -87,11 +92,14 @@
     "caret-double-right-bold"
   ],
   "ri": [
+    "add-line",
     "arrow-down-s-line",
+    "arrow-left-line",
+    "arrow-right-s-line",
+    "arrow-right-up-line",
     "battery-charge-line",
     "check-line",
     "checkbox-circle-line",
-    "checkbox-multiple-blank-line",
     "close-circle-fill",
     "close-line",
     "code-s-line",
@@ -101,8 +109,10 @@
     "delete-bin-line",
     "download-line",
     "equalizer-line",
+    "error-warning-fill",
     "error-warning-line",
     "expand-up-down-line",
+    "external-link-line",
     "file-add-line",
     "file-code-line",
     "file-copy-line",
@@ -110,6 +120,7 @@
     "file-settings-line",
     "file-text-line",
     "flashlight-line",
+    "flow-chart",
     "folder-line",
     "folder-open-line",
     "folder-shared-line",
@@ -122,6 +133,7 @@
     "layout-bottom-line",
     "layout-left-line",
     "layout-right-line",
+    "link-unlink-m",
     "list-check-2",
     "macbook-line",
     "magic-line",
@@ -143,6 +155,7 @@
     "table-line",
     "terminal-box-line",
     "test-tube-line",
+    "timer-line",
     "tools-line",
     "zoom-in-line",
     "zoom-out-line"

@@ -9,6 +9,7 @@ export interface InspectorSceneState {
   rotate: boolean
   xray: boolean
   dark: boolean
+  errorIds?: readonly string[]
 }
 
 export interface AteSceneOptions {
@@ -478,14 +479,32 @@ export function createAteScene(host: HTMLElement, options: AteSceneOptions) {
 
   const refreshVisualMaterials = () => {
     const activeHover = state.hovered ?? hoveredPart
+    const errorSet = state.errorIds?.length ? new Set(state.errorIds) : null
     for (const [id, visual] of cardVisuals) {
+      const hasError = Boolean(errorSet?.has(id))
       if (id === state.selected) {
-        visual.material.emissive.copy(visual.accent)
-        visual.material.emissiveIntensity = visual.isFiller ? 0.25 : 0.34
+        if (hasError) {
+          visual.material.emissive.set('#ef4444')
+          visual.material.emissiveIntensity = 0.42
+        }
+        else {
+          visual.material.emissive.copy(visual.accent)
+          visual.material.emissiveIntensity = visual.isFiller ? 0.25 : 0.34
+        }
       }
       else if (id === activeHover) {
-        visual.material.emissive.copy(visual.accent)
-        visual.material.emissiveIntensity = visual.isFiller ? 0.14 : 0.18
+        if (hasError) {
+          visual.material.emissive.set('#ef4444')
+          visual.material.emissiveIntensity = 0.32
+        }
+        else {
+          visual.material.emissive.copy(visual.accent)
+          visual.material.emissiveIntensity = visual.isFiller ? 0.14 : 0.18
+        }
+      }
+      else if (hasError) {
+        visual.material.emissive.set('#dc2626')
+        visual.material.emissiveIntensity = 0.24
       }
       else {
         visual.material.emissive.set('#000000')

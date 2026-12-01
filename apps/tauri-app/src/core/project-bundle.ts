@@ -182,7 +182,7 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
       const moduleType = module ? text(module.moduleType, 'moduleType').toUpperCase() : 'FILLER'
       const child = hardwareNode(`module:${slot}:${subSlot}`, `${moduleType}(${subSlot})`, module ?? { slot, subSlot, moduleType: 'FILLER' }, module ? '' : '此子槽位未配置模块')
       if (moduleType === 'MIO16') {
-        child.children!.push(hardwareNode(`ppmu:${slot}:${subSlot}`, 'PPMU', { slot, subSlot, moduleType, function: 'PPMU' }, 'MIO16 的 PPMU 功能入口；尚未连接真实硬件'))
+        child.children!.push(hardwareNode(`ppmu:${slot}:${subSlot}`, 'PPMU', { slot, subSlot, moduleType, function: 'PPMU' }, 'MIO16 的 PPMU 功能入口；尚未连接真实硬件', 'PpmuView'))
       }
       parent.children!.push(child)
     }
@@ -211,14 +211,26 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
     if (schema) {
       for (const key of schema.arrays) objectRows(data[key], `${filePath}: ${key}`)
     }
+    const tableComponentMap: Record<string, string> = {
+      pinmap: 'PinTable',
+      channelmap: 'ChannelTable',
+      flowtable: 'FlowTable',
+      testinstance: 'TestInstanceTable',
+      pinlevels: 'PinLevelsTable',
+      mtstimeset: 'TimeSetsTable',
+      patternset: 'PatternSetTable',
+      globalspec: 'GlobalSpecTable',
+      joblist: 'JobListGraph',
+    }
+    const tableComponentKey = tableComponentMap[type]
     documents.push({ path: filePath, dataPath: ['definitions', index, 'content'] })
     group(schema?.groups ?? ['Other Definitions']).children!.push({
       id: `definition:${filePath}`,
       label: filePath.split('/').pop()!.replace(/\.json$/i, ''),
       nodeType: 'file',
       icon: projectGroupIcons[schema?.groups.at(-1) ?? ''] ?? 'lucide:file-json',
-      componentKey: type === 'pinmap' ? 'PinTable' : 'ProjectDefinition',
-      dataPath: type === 'pinmap' ? ['definitions', index, 'content'] : ['definitions', index],
+      componentKey: tableComponentKey ?? 'ProjectDefinition',
+      dataPath: tableComponentKey ? ['definitions', index, 'content'] : ['definitions', index],
     })
     return { path: filePath, title: schema?.title ?? type, type, content: data }
   })

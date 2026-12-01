@@ -1,7 +1,12 @@
 /* eslint-disable test/no-import-node-test -- 使用项目现有的 Node 内置测试运行器。 */
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { getTreeErrorCounts } from '../src/core/tree-errors.ts'
+import {
+  DEMO_SCU_ERROR_MESSAGES,
+  getActiveTreeIssues,
+  getDemoTreeIssues,
+  getTreeErrorCounts,
+} from '../src/core/tree-errors.ts'
 
 it('aggregates 2, 3, 0 through multiple levels, including file nodes with children', () => {
   const tree = [{
@@ -48,4 +53,32 @@ it('attributes errors to the closest data path once, independent of identical la
   assert.equal(counts.get('b'), 1)
   assert.equal(counts.get('suite'), 3)
   assert.deepEqual([...getTreeErrorCounts(tree).values()], [0, 0, 0])
+})
+
+it('builds frozen immutable demo issues for SCU(0) without cloning the tree', () => {
+  const tree = [{
+    id: 'slot:0',
+    label: 'SITEASSEMBLY(0)',
+    nodeType: 'file',
+    dataPath: ['hardware', 0],
+    children: [
+      { id: 'module:0:0', label: 'SCU(0)', nodeType: 'file', dataPath: ['hardware', 1] },
+      { id: 'module:0:1', label: 'ABMB(1)', nodeType: 'file', dataPath: ['hardware', 2] },
+    ],
+  }]
+  const issues = getDemoTreeIssues(tree)
+  assert.equal(issues.length, DEMO_SCU_ERROR_MESSAGES.length)
+  assert.equal(Object.isFrozen(issues), true)
+  assert.equal(Object.isFrozen(issues[0]), true)
+  assert.equal(Object.isFrozen(issues[0].dataPath), true)
+  assert.deepEqual(issues.map(item => item.message), [...DEMO_SCU_ERROR_MESSAGES])
+
+  const counts = getTreeErrorCounts(tree, issues)
+  assert.equal(counts.get('module:0:0'), 3)
+  assert.equal(counts.get('slot:0'), 3)
+  assert.equal(counts.get('module:0:1'), 0)
+
+  const realIssues = Object.freeze([{ message: 'real error', dataPath: ['hardware', 2] }])
+  assert.equal(getActiveTreeIssues(tree, 'adapter.proxima-project', realIssues), realIssues)
+  assert.equal(getActiveTreeIssues(tree, 'adapter.other', []).length, 0)
 })

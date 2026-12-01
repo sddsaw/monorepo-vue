@@ -1,12 +1,10 @@
 import type { Ref } from 'vue'
-import type { ThemePreset } from '@/theme/presets'
 import { getPaletteColorByNumber } from '@sa/color'
 import { useDateFormat, useEventListener, useNow, usePreferredColorScheme } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed, effectScope, onScopeDispose, ref, toRefs, watch } from 'vue'
 import { SetupStoreId } from '@/enum'
 import { emitAppEvent, listenAppEvent } from '@/services/events'
-import { resolveThemePreset } from '@/theme/presets'
 import { themeSettings } from '@/theme/settings'
 import { normalizeFontSize } from '@/theme/typography'
 import { localStg } from '@/utils/storage'
@@ -31,9 +29,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   /** Theme settings */
   const settings: Ref<App.Theme.ThemeSetting> = ref(initThemeSettings())
-
-  /** Optional NaiveUI theme overrides from preset */
-  const naiveThemeOverrides: Ref<App.Theme.NaiveUIThemeOverride | undefined> = ref(localStg.get('themeNaiveOverrides') || undefined)
 
   /** Watermark time instance with controls */
   const { now: watermarkTime, pause: pauseWatermarkTime, resume: resumeWatermarkTime } = useNow({ controls: true })
@@ -71,7 +66,7 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   ))
 
   /** Naive theme */
-  const naiveTheme = computed(() => getNaiveTheme(themeColors.value, settings.value, naiveThemeOverrides.value, darkMode.value))
+  const naiveTheme = computed(() => getNaiveTheme(themeColors.value, settings.value, undefined, darkMode.value))
 
   const surfaceColors = computed(() => getThemeSurfaceColors(settings.value, darkMode.value))
 
@@ -107,7 +102,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   /** Reset store */
   function resetStore() {
     Object.assign(settings.value, structuredClone(themeSettings))
-    naiveThemeOverrides.value = undefined
   }
 
   /**
@@ -227,21 +221,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     }
   }
 
-  /**
-   * Set NaiveUI theme overrides
-   *
-   * @param overrides NaiveUI theme overrides or undefined to clear
-   */
-  function setNaiveThemeOverrides(overrides?: App.Theme.NaiveUIThemeOverride) {
-    naiveThemeOverrides.value = overrides
-  }
-
-  function applyPreset(preset: ThemePreset, appearanceOnly = false) {
-    const resolved = resolveThemePreset(preset, settings.value, appearanceOnly)
-    Object.assign(settings.value, resolved.settings)
-    naiveThemeOverrides.value = resolved.overrides
-  }
-
   /** Only run timer when watermark is visible and time display is enabled */
   function updateWatermarkTimer() {
     const { watermark } = settings.value
@@ -258,20 +237,18 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   // 保存完整配置并同步已打开的窗口；接收端用同一快照去重，避免广播循环。
   const snapshot = computed(() => JSON.stringify({
     settings: settings.value,
-    overrides: naiveThemeOverrides.value,
   }))
   let syncedSnapshot = snapshot.value
   let disposed = false
   let unlistenTheme: (() => void) | undefined
 
   listenAppEvent('theme:settings', (value) => {
-    const normalized = { settings: normalizeThemeSettings(value.settings), overrides: value.overrides }
+    const normalized = { settings: normalizeThemeSettings(value.settings) }
     const incoming = JSON.stringify(normalized)
     if (incoming === snapshot.value)
       return
     syncedSnapshot = incoming
     Object.assign(settings.value, normalized.settings)
-    naiveThemeOverrides.value = normalized.overrides
   }).then((unlisten) => {
     if (disposed)
       unlisten()
@@ -281,7 +258,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   function cacheThemeSettings() {
     localStg.set('themeSettings', settings.value)
-    localStg.set('themeNaiveOverrides', naiveThemeOverrides.value || null)
   }
 
   useEventListener(window, 'beforeunload', cacheThemeSettings)
@@ -387,7 +363,5 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     setThemeLayout,
     setWatermarkEnableUserName,
     setWatermarkEnableTime,
-    setNaiveThemeOverrides,
-    applyPreset,
   }
 })

@@ -1,3 +1,6 @@
+import type { TPTreeNode, TPValidationIssue } from '@/core/tpModule'
+import { indexTreeNodesByPath, matchIssueNodeId } from '@/core/tree-errors'
+
 /**
  * ATE 测试头三维浏览器数据模型与工程硬件配置解析器。
  * 优先从当前工程的 SimulatedConfig.json 解析真实 SiteAssembly 槽位、子模块与 DIMM 信息；
@@ -223,4 +226,119 @@ export function resolveAssemblyModel(
     isDemo: true,
     cards: instrumentCards,
   }
+}
+
+export interface AssemblyErrorsResult {
+  readonly cardErrors: ReadonlyMap<string, readonly string[]>
+  readonly assemblyErrors: readonly string[]
+  readonly totalCount: number
+}
+
+const EMPTY_CARD_ERRORS: ReadonlyMap<string, readonly string[]> = new Map()
+const EMPTY_MESSAGES: readonly string[] = Object.freeze([])
+const EMPTY_ASSEMBLY_ERRORS: AssemblyErrorsResult = Object.freeze({
+  cardErrors: EMPTY_CARD_ERRORS,
+  assemblyErrors: EMPTY_MESSAGES,
+  totalCount: 0,
+})
+
+function findAssemblyTreeNode(
+  branch: readonly TPTreeNode[],
+  slot: number,
+  dataPath?: readonly (string | number)[],
+): TPTreeNode | undefined {
+  const slotId = `slot:${slot}`
+  const pathKey = dataPath?.length ? JSON.stringify(dataPath) : undefined
+  for (const node of branch) {
+    if (node.id === slotId || (pathKey && node.dataPath && JSON.stringify(node.dataPath) === pathKey))
+      return node
+    if (node.children?.length) {
+      const found = findAssemblyTreeNode(node.children, slot, dataPath)
+      if (found)
+        return found
+    }
+  }
+  return undefined
+}
+
+function collectDescendantIds(node: TPTreeNode, subSlot: number, target: Map<string, number>) {
+  target.set(node.id, subSlot)
+  if (node.children?.length) {
+    for (const child of node.children)
+      collectDescendantIds(child, subSlot, target)
+  }
+}
+
+/** 将左侧菜单树的校验异常关联到当前 SITEASSEMBLY 及其子槽位板卡。 */
+export function resolveAssemblyErrors(
+  tree: readonly TPTreeNode[],
+  issues: readonly TPValidationIssue[],
+  slot: number | null,
+  cards: readonly InstrumentCard[],
+  dataPath?: readonly (string | number)[],
+): AssemblyErrorsResult {
+  if (!issues.length || slot === null || !tree.length)
+    return EMPTY_ASSEMBLY_ERRORS
+
+  const assemblyNode = findAssemblyTreeNode(tree, slot, dataPath)
+  if (!assemblyNode)
+    return EMPTY_ASSEMBLY_ERRORS
+
+  const nodeIdToSubSlot = new Map<string, number>()
+  const moduleIdPattern = new RegExp(`^module:${slot}:(\\d+)$`)
+  for (const child of assemblyNode.children ?? []) {
+    const match = moduleIdPattern.exec(child.id)
+    if (match)
+      collectDescendantIds(child, Number(match[1]), nodeIdToSubSlot)
+  }
+
+  const subSlotToCardId = new Map<number, string>()
+  for (const card of cards)
+    subSlotToCardId.set(card.subSlot, card.id)
+
+  const nodesByPath = indexTreeNodesByPath(tree)
+  const rawCardErrors = new Map<string, string[]>()
+  const assemblyErrors: string[] = []
+  let totalCount = 0
+
+  for (const issue of issues) {
+    const matchedId = matchIssueNodeId(nodesByPath, issue.dataPath)
+    if (matchedId === undefined)
+      continue
+
+    if (matchedId === assemblyNode.id) {
+      assemblyErrors.push(issue.message)
+      totalCount += 1
+      continue
+    }
+
+    const subSlot = nodeIdToSubSlot.get(matchedId)
+    if (subSlot === undefined)
+      continue
+
+    const cardId = subSlotToCardId.get(subSlot)
+    if (!cardId)
+      continue
+
+    let list = rawCardErrors.get(cardId)
+    if (!list) {
+      list = []
+      rawCardErrors.set(cardId, list)
+    }
+    list.push(issue.message)
+    totalCount += 1
+  }
+
+  if (totalCount === 0)
+    return EMPTY_ASSEMBLY_ERRORS
+
+  const frozenCardErrors = new Map<string, readonly string[]>()
+  for (const [cardId, list] of rawCardErrors)
+    frozenCardErrors.set(cardId, Object.freeze(list))
+
+  return Object.freeze({
+    cardErrors: frozenCardErrors,
+    assemblyErrors: Object.freeze(assemblyErrors),
+    totalCount,
+  })
 }

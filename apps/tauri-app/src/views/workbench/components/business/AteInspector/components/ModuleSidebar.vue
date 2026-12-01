@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { AssemblyInspectorModel, InstrumentCard } from '../model'
 
-defineProps<{
+const props = defineProps<{
   assembly: AssemblyInspectorModel
   expansion: number
   selectedId: string | null
   hoveredId: string | null
+  cardErrors?: ReadonlyMap<string, readonly string[]>
 }>()
 
 const emit = defineEmits<{
@@ -16,6 +17,10 @@ const emit = defineEmits<{
 
 function formatSubslot(card: InstrumentCard): string {
   return String(card.subSlot).padStart(2, '0')
+}
+
+function getCardErrorCount(cardId: string): number {
+  return props.cardErrors?.get(cardId)?.length ?? 0
 }
 </script>
 
@@ -61,9 +66,10 @@ function formatSubslot(card: InstrumentCard): string {
           'is-selected': selectedId === card.id,
           'is-hovered': hoveredId === card.id && selectedId !== card.id,
           'is-filler': card.isFiller,
+          'is-error': getCardErrorCount(card.id) > 0,
         }"
         :aria-pressed="selectedId === card.id"
-        :aria-label="`选择 ${card.moduleType} (${card.name})`"
+        :aria-label="`选择 ${card.moduleType} (${card.name})${getCardErrorCount(card.id) > 0 ? `，${getCardErrorCount(card.id)} 项异常` : ''}`"
         @click="emit('selectCard', card.id)"
         @pointerenter="emit('hoverCard', card.id)"
         @pointerleave="emit('hoverCard', null)"
@@ -81,6 +87,13 @@ function formatSubslot(card: InstrumentCard): string {
             <span v-if="card.version" class="card-version">{{ card.version }}</span>
           </span>
           <small>{{ card.name }}</small>
+        </span>
+        <span
+          v-if="getCardErrorCount(card.id) > 0"
+          class="card-error-badge"
+          :title="`${getCardErrorCount(card.id)} 项异常`"
+        >
+          {{ getCardErrorCount(card.id) }}
         </span>
         <span v-if="selectedId === card.id" class="selected-dot" aria-hidden="true" />
       </button>
@@ -280,6 +293,33 @@ function formatSubslot(card: InstrumentCard): string {
   color: var(--text-muted);
   background: rgb(var(--layout-bg-color));
   border: 1px solid var(--border-color);
+}
+
+.module-button.is-error {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.module-button.is-error.is-selected {
+  border-color: rgba(239, 68, 68, 0.7);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.card-error-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: #dc2626;
+  flex-shrink: 0;
 }
 
 .selected-dot {

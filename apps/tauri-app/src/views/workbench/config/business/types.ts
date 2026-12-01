@@ -49,6 +49,8 @@ export interface InspectorTabConfig<TData = unknown, TSelection = unknown, TProp
   resolveProps?: (ctx: BusinessRuntimeContext<TData, TSelection>) => TProps
   /** 动态控制该页签是否显示；全部不可见时右侧栏自动隐藏 */
   visible?: (ctx: BusinessRuntimeContext<TData, TSelection>) => boolean
+  /** 动态计算页签角标数量（大于 0 时展示错误角标） */
+  badge?: (ctx: BusinessRuntimeContext<TData, TSelection>) => number
 }
 
 /** 主区域组件配置 */
