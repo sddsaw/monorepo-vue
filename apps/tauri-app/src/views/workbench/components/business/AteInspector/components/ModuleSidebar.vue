@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import type { CardPlacement } from '../layout'
 import type { AssemblyInspectorModel, InstrumentCard } from '../model'
+import { computed } from 'vue'
+import { getLayoutRows } from '../layout'
 
 const props = defineProps<{
   assembly: AssemblyInspectorModel
+  placements: CardPlacement[]
   expansion: number
   selectedId: string | null
   hoveredId: string | null
@@ -14,6 +18,11 @@ const emit = defineEmits<{
   selectCard: [id: string]
   hoverCard: [id: string | null]
 }>()
+
+const rows = computed(() => getLayoutRows(props.placements).map(row => ({
+  ...row,
+  cards: row.placements.map(item => ({ ...item.card, placement: item.label })),
+})))
 
 function formatSubslot(card: InstrumentCard): string {
   return String(card.subSlot).padStart(2, '0')
@@ -55,48 +64,52 @@ function getCardErrorCount(cardId: string): number {
       <span>{{ assembly.populatedCount }} / {{ assembly.subslotCount }} SLOTS</span>
     </div>
 
-    <div class="cards-list" role="list">
-      <button
-        v-for="card in assembly.cards"
-        :key="card.id"
-        type="button"
-        role="listitem"
-        class="module-button"
-        :class="{
-          'is-selected': selectedId === card.id,
-          'is-hovered': hoveredId === card.id && selectedId !== card.id,
-          'is-filler': card.isFiller,
-          'is-error': getCardErrorCount(card.id) > 0,
-        }"
-        :aria-pressed="selectedId === card.id"
-        :aria-label="`选择 ${card.moduleType} (${card.name})${getCardErrorCount(card.id) > 0 ? `，${getCardErrorCount(card.id)} 项异常` : ''}`"
-        @click="emit('selectCard', card.id)"
-        @pointerenter="emit('hoverCard', card.id)"
-        @pointerleave="emit('hoverCard', null)"
-      >
-        <span class="slot-index">{{ formatSubslot(card) }}</span>
-        <span
-          class="card-marker"
-          :class="{ 'is-filler': card.isFiller }"
-          :style="card.isFiller ? undefined : { background: card.color }"
-          aria-hidden="true"
-        />
-        <span class="card-description">
-          <span class="card-title-row">
-            <strong>{{ card.moduleType }}</strong>
-            <span v-if="card.version" class="card-version">{{ card.version }}</span>
-          </span>
-          <small>{{ card.name }}</small>
-        </span>
-        <span
-          v-if="getCardErrorCount(card.id) > 0"
-          class="card-error-badge"
-          :title="`${getCardErrorCount(card.id)} 项异常`"
+    <div class="cards-list">
+      <section v-for="row in rows" :key="row.key" class="card-row" :aria-label="row.title">
+        <h3 class="row-heading text-ui-12">
+          <span>{{ row.title }}</span><small class="text-ui-10">{{ row.pattern }}</small>
+        </h3>
+        <button
+          v-for="card in row.cards"
+          :key="card.id"
+          type="button"
+          class="module-button"
+          :class="{
+            'is-selected': selectedId === card.id,
+            'is-hovered': hoveredId === card.id && selectedId !== card.id,
+            'is-filler': card.isFiller,
+            'is-error': getCardErrorCount(card.id) > 0,
+          }"
+          :aria-pressed="selectedId === card.id"
+          :aria-label="`选择 ${card.moduleType} (${card.name})，${card.placement}，SUBSLOT ${card.subSlot}${getCardErrorCount(card.id) > 0 ? `，${getCardErrorCount(card.id)} 项异常` : ''}`"
+          @click="emit('selectCard', card.id)"
+          @pointerenter="emit('hoverCard', card.id)"
+          @pointerleave="emit('hoverCard', null)"
         >
-          {{ getCardErrorCount(card.id) }}
-        </span>
-        <span v-if="selectedId === card.id" class="selected-dot" aria-hidden="true" />
-      </button>
+          <span class="slot-index">{{ formatSubslot(card) }}</span>
+          <span
+            class="card-marker"
+            :class="{ 'is-filler': card.isFiller }"
+            :style="card.isFiller ? undefined : { background: card.color }"
+            aria-hidden="true"
+          />
+          <span class="card-description">
+            <span class="card-title-row">
+              <strong>{{ card.moduleType }}</strong>
+              <span v-if="card.version" class="card-version">{{ card.version }}</span>
+            </span>
+            <small :title="`${card.name} · ${card.placement}`">{{ card.placement }}</small>
+          </span>
+          <span
+            v-if="getCardErrorCount(card.id) > 0"
+            class="card-error-badge"
+            :title="`${getCardErrorCount(card.id)} 项异常`"
+          >
+            {{ getCardErrorCount(card.id) }}
+          </span>
+          <span v-if="selectedId === card.id" class="selected-dot" aria-hidden="true" />
+        </button>
+      </section>
     </div>
 
     <p class="sidebar-note">
@@ -215,6 +228,20 @@ function getCardErrorCount(cardId: string): number {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.row-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 10px 4px 4px;
+  font-weight: 600;
+}
+
+.row-heading small {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .module-button {

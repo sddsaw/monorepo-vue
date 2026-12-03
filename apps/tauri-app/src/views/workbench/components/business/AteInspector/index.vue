@@ -7,7 +7,9 @@ import { getActiveTreeIssues } from '@/core/tree-errors'
 import { useThemeStore } from '@/store/modules/theme'
 import { useTpStore } from '@/store/modules/tp'
 import DetailSidebar from './components/DetailSidebar.vue'
+import FlipControls from './components/FlipControls.vue'
 import ModuleSidebar from './components/ModuleSidebar.vue'
+import { resolveCardLayout } from './layout'
 import { resolveAssemblyErrors, resolveAssemblyModel } from './model'
 import { createAteScene } from './scene'
 
@@ -24,6 +26,7 @@ const tpStore = useTpStore()
 
 const viewport = ref<HTMLElement>()
 const expansion = ref(0)
+const flipAngle = ref(0)
 const selectedId = ref<string | null>(null)
 const hoveredId = ref<string | null>(null)
 const rotate = ref(false)
@@ -60,12 +63,16 @@ const selected = computed(() =>
   assembly.value.cards.find(card => card.id === selectedId.value),
 )
 
+const placements = computed(() => resolveCardLayout(assembly.value.cards))
+const selectedPlacement = computed(() => placements.value.find(item => item.card.id === selectedId.value))
+const hoveredPlacement = computed(() => placements.value.find(item => item.card.id === hoveredId.value))
+
 const hoveredCard = computed(() =>
   assembly.value.cards.find(card => card.id === hoveredId.value),
 )
 
 const sceneSignature = computed(() =>
-  `${assembly.value.title}|${assembly.value.cards.map(c => `${c.id}:${c.isFiller ? 0 : 1}`).join(',')}`,
+  `${assembly.value.title}|${assembly.value.cards.map(c => `${c.id}:${c.subSlot}:${c.moduleType}:${c.color}:${c.isFiller ? 0 : 1}`).join(',')}`,
 )
 
 const viewOptions: { key: CameraView, label: string, shortcut: string }[] = [
@@ -80,6 +87,7 @@ let scene: ReturnType<typeof createAteScene> | undefined
 function syncScene() {
   scene?.update({
     expansion: expansion.value / 100,
+    flip: flipAngle.value / 180,
     selected: selectedId.value,
     hovered: hoveredId.value,
     rotate: rotate.value,
@@ -134,6 +142,7 @@ function toggleExpand() {
 
 function reset() {
   expansion.value = 0
+  flipAngle.value = 0
   selectedId.value = null
   hoveredId.value = null
   rotate.value = false
@@ -145,6 +154,10 @@ function reset() {
 function handleKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
+    return
+
+  // Space/Enter 由聚焦按钮自身处理，避免同时触发全局分解快捷键。
+  if (target?.closest('select, [role="slider"]') || (target?.closest('button') && [' ', 'Enter'].includes(event.key)))
     return
 
   switch (event.key) {
@@ -220,7 +233,7 @@ function init() {
   }
 }
 
-watch([expansion, selectedId, hoveredId, rotate, xray, () => themeStore.darkMode, errorCardIds], syncScene)
+watch([expansion, flipAngle, selectedId, hoveredId, rotate, xray, () => themeStore.darkMode, errorCardIds], syncScene)
 
 watch(expansion, (value) => {
   if (value === 0)
@@ -309,6 +322,7 @@ onBeforeUnmount(() => scene?.dispose())
       <ModuleSidebar
         v-if="showLeftPanel"
         :assembly="assembly"
+        :placements="placements"
         :expansion="expansion"
         :selected-id="selectedId"
         :hovered-id="hoveredId"
@@ -352,7 +366,7 @@ onBeforeUnmount(() => scene?.dispose())
               :aria-pressed="rotate"
               @click="rotate = !rotate"
             >
-              {{ rotate ? '停止旋转' : '自动旋转' }}
+              {{ rotate ? '停止环绕' : '视角环绕' }}
             </NButton>
             <NButton size="tiny" quaternary title="重置视角与状态 (R)" @click="reset">
               复原
@@ -360,7 +374,9 @@ onBeforeUnmount(() => scene?.dispose())
           </div>
         </div>
 
-        <div class="scene-stage" :data-expanded="expansion > 0" :data-selected="selectedId || ''">
+        <FlipControls v-model:angle="flipAngle" :disabled="error" />
+
+        <div class="scene-stage" :data-expanded="expansion > 0" :data-selected="selectedId || ''" :data-flip-angle="flipAngle">
           <div ref="viewport" class="scene-viewport" />
 
           <div v-if="error" class="scene-error" role="alert">
@@ -375,7 +391,7 @@ onBeforeUnmount(() => scene?.dispose())
             <div class="scene-caption">
               <span class="scene-indicator" />
               <span>
-                {{ selected ? `已抽出 SUBSLOT ${String(selected.subSlot).padStart(2, '0')} · ${selected.moduleType}` : expansion ? 'EXPLODED VIEW / 分解视图' : 'ASSEMBLED VIEW / 装配视图' }}
+                {{ selected ? `已抽出 ${selectedPlacement?.label} · SUBSLOT ${String(selected.subSlot).padStart(2, '0')} · ${selected.moduleType}` : expansion ? 'EXPLODED VIEW / 分解视图' : 'ASSEMBLED VIEW / 装配视图' }}
                 <template v-if="selected && cardErrors.get(selected.id)?.length">
                   · {{ cardErrors.get(selected.id)!.length }} 项异常
                 </template>
@@ -386,7 +402,7 @@ onBeforeUnmount(() => scene?.dispose())
               <template v-if="hoveredCard">
                 <span class="hover-dot" :style="{ background: hoveredCard.color }" />
                 <span>
-                  SUBSLOT {{ String(hoveredCard.subSlot).padStart(2, '0') }} · {{ hoveredCard.moduleType }}
+                  {{ hoveredPlacement?.label }} · SUBSLOT {{ String(hoveredCard.subSlot).padStart(2, '0') }} · {{ hoveredCard.moduleType }}
                   <template v-if="cardErrors.get(hoveredCard.id)?.length">
                     · {{ cardErrors.get(hoveredCard.id)!.length }} 项异常
                   </template>
@@ -402,7 +418,7 @@ onBeforeUnmount(() => scene?.dispose())
             </div>
 
             <div class="scene-hint">
-              左键拖动旋转 · 滚轮缩放 · 双击重置视角 · 点击箱体展开 · 点击板卡抽出
+              拖动环绕 · 滚轮缩放 · 点击外壳分解 · 点击板卡沿插槽抽出
             </div>
           </template>
         </div>
@@ -445,6 +461,7 @@ onBeforeUnmount(() => scene?.dispose())
         v-if="showRightPanel"
         :assembly="assembly"
         :selected="selected"
+        :placement-label="selectedPlacement?.label"
         :expansion="expansion"
         :card-errors="cardErrors"
         :assembly-errors="assemblyErrors"
@@ -462,6 +479,7 @@ onBeforeUnmount(() => scene?.dispose())
   flex-direction: column;
   width: 100%;
   height: 100%;
+  container: ate-inspector / inline-size;
   min-height: 540px;
   overflow: hidden;
   outline: none;
@@ -604,6 +622,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 7px;
+  max-width: calc(100% - 28px);
   padding: 4px 9px;
   border-radius: var(--theme-radius);
   background: rgb(var(--container-bg-color) / 0.78);
@@ -613,6 +632,14 @@ h1 {
   color: rgb(var(--base-text-color));
   letter-spacing: 0.03em;
   pointer-events: none;
+}
+
+.scene-caption > span:last-child,
+.hover-badge > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scene-indicator {
@@ -625,7 +652,8 @@ h1 {
 .hover-badge {
   position: absolute;
   right: 14px;
-  top: 12px;
+  top: 46px;
+  max-width: calc(100% - 28px);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -773,7 +801,7 @@ input[type='range'] {
   font-weight: 600;
 }
 
-@media (max-width: 1100px) {
+@container ate-inspector (max-width: 1100px) {
   .explorer-body {
     grid-template-columns: 190px minmax(0, 1fr) 216px;
   }
@@ -787,7 +815,7 @@ input[type='range'] {
   }
 }
 
-@media (max-width: 760px) {
+@container ate-inspector (max-width: 760px) {
   .explorer-body,
   .explorer-body.hide-left,
   .explorer-body.hide-right {
@@ -796,7 +824,22 @@ input[type='range'] {
   }
 
   .scene-column {
-    min-height: 420px;
+    grid-row: 1;
+    min-height: 480px;
+  }
+
+  .inspector-header {
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
+  :deep(.module-sidebar),
+  :deep(.detail-sidebar) {
+    max-height: 320px;
+    border-top: 1px solid var(--border-color);
   }
 
   .header-meta,

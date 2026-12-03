@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 const props = defineProps<{
   assembly: AssemblyInspectorModel
   selected: InstrumentCard | undefined
+  placementLabel?: string
   expansion: number
   cardErrors?: ReadonlyMap<string, readonly string[]>
   assemblyErrors?: readonly string[]
@@ -124,6 +125,10 @@ async function copyText(value: string) {
       </div>
 
       <dl>
+        <div v-if="placementLabel">
+          <dt>装配位置</dt>
+          <dd>{{ placementLabel }}</dd>
+        </div>
         <div>
           <dt>模块分类</dt>
           <dd>{{ selected.kind }}</dd>
