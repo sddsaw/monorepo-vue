@@ -3,10 +3,11 @@ import type { DataTableInst } from 'naive-ui'
 import type { BusinessRuntimeContext } from '../../../config/business/types'
 import type { GlobalSpecDraft, GlobalSpecRow, GlobalSpecRowSelection } from './global-spec.types'
 import type { BusinessColumn, BusinessTableConfig, ColumnValue } from '@/core/table-columns'
-import { SvgIcon, TableHeaderOperation } from '@sa/components'
+import { TableHeaderOperation } from '@sa/components'
 import { useElementSize } from '@vueuse/core'
-import { NButton, NDataTable, NInput, NPopconfirm, NSelect, NTag } from 'naive-ui'
+import { NButton, NCard, NDataTable, NPopconfirm, NTag } from 'naive-ui'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch } from 'vue'
+import UnifiedSearchBar from '@/components/UnifiedSearchBar/index.vue'
 import { isObject } from '@/core/table-columns'
 import { useNaiveTable, useTableOperate } from '@/hooks/common/table'
 import { useThemeStore } from '@/store/modules/theme'
@@ -344,99 +345,111 @@ watch(
     if (entityId && scrollRequest)
       void scrollToRow(entityId)
   },
+  { immediate: true },
 )
 </script>
 
 <template>
-  <section class="global-spec-table-editor h-full min-h-0 min-w-0 flex flex-col select-text p-12px text-base-text" aria-label="Global Specs" @click="handleContainerClick">
-    <div class="mb-12px flex shrink-0 flex-wrap items-center justify-between gap-12px">
-      <div class="flex items-center gap-8px">
-        <h2 class="font-600 text-ui-14">
-          GLOBAL SPECS
-        </h2>
-        <NTag v-if="issues.length" type="error" size="small" :bordered="false">
-          {{ issues.length }} 个校验问题
-        </NTag>
-      </div>
-      <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="!checkedRowKeys.length" :loading="loading" @add="handleAdd" @delete="remove(checkedRowKeys)" @refresh="getData" />
-    </div>
-    <div class="mb-12px flex shrink-0 flex-wrap items-center gap-8px">
-      <NSelect v-model:value="searchColumn" :options="searchOptions" size="small" class="w-160px" :consistent-menu-width="false" aria-label="搜索列" />
-      <NInput v-model:value="search" clearable size="small" placeholder="Search..." :input-props="{ 'aria-label': '搜索 Global Spec' }" class="max-w-320px min-w-160px flex-1">
-        <template #prefix>
-          <SvgIcon icon="ri:search-line" />
-        </template>
-      </NInput>
-    </div>
-    <div v-if="viewMode === 'list'" ref="listContainer" class="min-h-0 flex flex-col flex-1 gap-8px overflow-y-auto">
-      <div
-        v-if="!tableRows.length"
-        class="border border-[var(--border-color)] rounded-[var(--theme-radius)] py-24px text-center text-[var(--text-muted)] text-ui-13"
-      >
-        {{ search ? '没有匹配的 Global Spec' : '暂无 Global Spec 数据' }}
-      </div>
-      <div
-        v-for="row in tableRows"
-        :key="row.key"
-        :data-global-spec-row-key="row.key"
-        class="flex cursor-pointer items-center justify-between gap-12px border rounded-[var(--theme-radius)] px-12px py-8px transition-colors"
-        :class="row.key === selectedKey
-          ? 'border-primary bg-primary/10'
-          : issueRowKeys.has(row.key)
-            ? 'border-error/60 bg-error/10 hover:bg-error/15'
-            : 'border-[var(--border-color)] bg-container hover:bg-[var(--hover-color)]'"
-        @click="selectRow(row)"
-      >
-        <div class="min-w-0 flex flex-wrap items-center gap-x-16px gap-y-4px">
-          <span class="text-[var(--text-muted)] font-mono text-ui-12">#{{ row.number }}</span>
-          <span class="text-base-text font-600 text-ui-13">{{ row.symbol || '-' }}</span>
-          <span v-if="row.job" class="rounded bg-primary/10 px-6px py-1px text-primary font-mono text-ui-11">
-            {{ row.job }}
-          </span>
-          <span class="rounded bg-[var(--hover-color)] px-6px py-1px text-base-text font-mono text-ui-12">
-            {{ row.value || '-' }}
-          </span>
-          <span v-if="row.comment" class="truncate text-[var(--text-muted)] text-ui-12">
-            {{ row.comment }}
-          </span>
+  <section class="global-spec-table-editor h-full min-h-0 min-w-0 p-12px select-text text-base-text" aria-label="Global Specs" @click="handleContainerClick">
+    <NCard
+      size="small"
+      :bordered="false"
+      class="h-full min-h-0 flex flex-col"
+      header-class="flex-wrap gap-8px"
+      content-class="min-h-0 flex flex-col flex-1 !pt-8px"
+    >
+      <template #header>
+        <div class="flex items-center gap-8px">
+          <h2 class="font-600 text-ui-14">
+            GLOBAL SPECS
+          </h2>
+          <NTag v-if="issues.length" type="error" size="small" :bordered="false">
+            {{ issues.length }} 个校验问题
+          </NTag>
         </div>
-        <NPopconfirm @positive-click="remove([row.key])">
-          <template #trigger>
-            <NButton size="small" type="error" ghost :disabled="!canEdit" @click.stop>
-              删除
-            </NButton>
-          </template>
-          确认删除 Global Spec {{ row.symbol || `#${row.number}` }}？
-        </NPopconfirm>
-      </div>
-    </div>
-    <div v-else ref="tableContainer" class="min-h-0 flex flex-col flex-1">
-      <NDataTable
-        ref="dataTable"
-        v-model:checked-row-keys="checkedRowKeys"
-        class="min-h-0 flex-1"
-        :class="{ 'global-spec-table-virtual-x': enableVirtualX }"
-        :columns="tableColumns"
-        :data="tableRows"
-        :row-key="(row: GlobalSpecRow) => row.key"
-        :row-class-name="(row: GlobalSpecRow) => [row.key === selectedKey ? 'global-spec-row-selected' : '', issueRowKeys.has(row.key) ? 'global-spec-row-error' : ''].filter(Boolean).join(' ')"
-        :row-props="(row: GlobalSpecRow) => ({ 'onClick': () => { selectRow(row) }, 'aria-selected': row.key === selectedKey, 'style': { height: `${tableRowHeight}px` } })"
-        :scroll-x="scrollX"
-        flex-height
-        virtual-scroll
-        :virtual-scroll-x="enableVirtualX"
-        :min-row-height="tableRowHeight"
-        :theme-overrides="{ tdPaddingSmall: '4px 8px' }"
-        :single-line="false"
-        :bordered="true"
-        size="small"
-      >
-        <template #empty>
+      </template>
+      <template #header-extra>
+        <div class="flex flex-wrap items-center gap-8px">
+          <UnifiedSearchBar
+            v-model:column="searchColumn"
+            v-model:search="search"
+            :options="searchOptions"
+            input-aria-label="搜索 Global Spec"
+            class="!w-280px !min-w-200px !flex-none"
+          />
+          <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="!checkedRowKeys.length" :loading="loading" @add="handleAdd" @delete="remove(checkedRowKeys)" @refresh="getData" />
+        </div>
+      </template>
+      <div v-if="viewMode === 'list'" ref="listContainer" class="min-h-0 flex flex-col flex-1 gap-8px overflow-y-auto">
+        <div
+          v-if="!tableRows.length"
+          class="border border-[var(--border-color)] rounded-[var(--theme-radius)] py-24px text-center text-[var(--text-muted)] text-ui-13"
+        >
           {{ search ? '没有匹配的 Global Spec' : '暂无 Global Spec 数据' }}
-        </template>
-      </NDataTable>
-    </div>
-    <GlobalSpecAddDialog v-model:show="drawerVisible" @submit="submitAdd" />
+        </div>
+        <div
+          v-for="row in tableRows"
+          :key="row.key"
+          :data-global-spec-row-key="row.key"
+          class="flex cursor-pointer items-center justify-between gap-12px border rounded-[var(--theme-radius)] px-12px py-8px transition-colors"
+          :class="row.key === selectedKey
+            ? 'border-primary bg-primary/10'
+            : issueRowKeys.has(row.key)
+              ? 'border-error/60 bg-error/10 hover:bg-error/15'
+              : 'border-[var(--border-color)] bg-container hover:bg-[var(--hover-color)]'"
+          @click="selectRow(row)"
+        >
+          <div class="min-w-0 flex flex-wrap items-center gap-x-16px gap-y-4px">
+            <span class="text-[var(--text-muted)] font-mono text-ui-12">#{{ row.number }}</span>
+            <span class="text-base-text font-600 text-ui-13">{{ row.symbol || '-' }}</span>
+            <span v-if="row.job" class="rounded bg-primary/10 px-6px py-1px text-primary font-mono text-ui-11">
+              {{ row.job }}
+            </span>
+            <span class="rounded bg-[var(--hover-color)] px-6px py-1px text-base-text font-mono text-ui-12">
+              {{ row.value || '-' }}
+            </span>
+            <span v-if="row.comment" class="truncate text-[var(--text-muted)] text-ui-12">
+              {{ row.comment }}
+            </span>
+          </div>
+          <NPopconfirm @positive-click="remove([row.key])">
+            <template #trigger>
+              <NButton size="small" type="error" ghost :disabled="!canEdit" @click.stop>
+                删除
+              </NButton>
+            </template>
+            确认删除 Global Spec {{ row.symbol || `#${row.number}` }}？
+          </NPopconfirm>
+        </div>
+      </div>
+      <div v-else ref="tableContainer" class="min-h-0 flex flex-col flex-1">
+        <NDataTable
+          ref="dataTable"
+          v-model:checked-row-keys="checkedRowKeys"
+          class="min-h-0 flex-1"
+          :class="{ 'global-spec-table-virtual-x': enableVirtualX }"
+          :columns="tableColumns"
+          :data="tableRows"
+          :row-key="(row: GlobalSpecRow) => row.key"
+          :row-class-name="(row: GlobalSpecRow) => [row.key === selectedKey ? 'global-spec-row-selected' : '', issueRowKeys.has(row.key) ? 'global-spec-row-error' : ''].filter(Boolean).join(' ')"
+          :row-props="(row: GlobalSpecRow) => ({ 'onClick': () => { selectRow(row) }, 'aria-selected': row.key === selectedKey, 'style': { height: `${tableRowHeight}px` } })"
+          :scroll-x="scrollX"
+          flex-height
+          virtual-scroll
+          :virtual-scroll-x="enableVirtualX"
+          :min-row-height="tableRowHeight"
+          :theme-overrides="{ tdPaddingSmall: '4px 8px' }"
+          :single-line="false"
+          :bordered="true"
+          size="small"
+        >
+          <template #empty>
+            {{ search ? '没有匹配的 Global Spec' : '暂无 Global Spec 数据' }}
+          </template>
+        </NDataTable>
+      </div>
+      <GlobalSpecAddDialog v-model:show="drawerVisible" @submit="submitAdd" />
+    </NCard>
   </section>
 </template>
 

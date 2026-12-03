@@ -9,42 +9,236 @@
     "version": "1"
   },
   "individualPins": [
-    { "id": "pin-001", "pinName": "VDD_CORE", "type": "Power", "comment": "Core supply 0.85V" },
-    { "id": "pin-002", "pinName": "VDD_IO", "type": "Power", "comment": "I/O supply 1.8V" },
-    { "id": "pin-003", "pinName": "VDD_ANA", "type": "Power", "comment": "Analog supply 3.3V" },
-    { "id": "pin-004", "pinName": "VSS_CORE", "type": "Ground", "comment": "Digital core ground" },
-    { "id": "pin-005", "pinName": "VSS_ANA", "type": "Ground", "comment": "Analog ground" },
-    { "id": "pin-006", "pinName": "A0", "type": "Analog", "comment": "ADC channel 0" },
-    { "id": "pin-007", "pinName": "A1", "type": "Analog", "comment": "ADC channel 1" },
-    { "id": "pin-008", "pinName": "VREF_ADC", "type": "Analog", "comment": "External voltage reference" },
-    { "id": "pin-009", "pinName": "CLK_REF", "type": "Input", "comment": "System reference clock 100MHz" },
-    { "id": "pin-010", "pinName": "RST_N", "type": "Input", "comment": "Active-low reset" },
-    { "id": "pin-011", "pinName": "TCK", "type": "Input", "comment": "JTAG clock" },
-    { "id": "pin-012", "pinName": "TMS", "type": "Input", "comment": "JTAG mode select" },
-    { "id": "pin-013", "pinName": "TDI", "type": "Input", "comment": "JTAG data in" },
-    { "id": "pin-014", "pinName": "TDO", "type": "Output", "comment": "JTAG data out" },
-    { "id": "pin-015", "pinName": "RF_TX0", "type": "RF", "comment": "RF transmit port 0" },
-    { "id": "pin-016", "pinName": "", "type": "Digital", "comment": "Mock empty pinName for issue validation" },
-    { "id": "pin-017", "pinName": "clk_ref", "type": "Input", "comment": "Mock case-insensitive duplicate in individualPins" }
+    {
+      "id": "pin-001",
+      "pinName": "VDD_CORE",
+      "type": "I/O",
+      "comment": "Core supply 0.85V"
+    },
+    {
+      "id": "pin-002",
+      "pinName": "VDD_IO",
+      "type": "Power",
+      "comment": "I/O supply 1.8V"
+    },
+    {
+      "id": "pin-003",
+      "pinName": "VDD_ANA",
+      "type": "Power",
+      "comment": "Analog supply 3.3V"
+    },
+    {
+      "id": "pin-004",
+      "pinName": "VSS_CORE",
+      "type": "Ground",
+      "comment": "Digital core ground"
+    },
+    {
+      "id": "pin-005",
+      "pinName": "VSS_ANA",
+      "type": "Ground",
+      "comment": "Analog ground",
+      "groupName": ""
+    },
+    {
+      "id": "pin-006",
+      "pinName": "A0",
+      "type": "Analog",
+      "comment": "ADC channel 0"
+    },
+    {
+      "id": "pin-007",
+      "pinName": "A1",
+      "type": "Analog",
+      "comment": "ADC channel 1"
+    },
+    {
+      "id": "pin-008",
+      "pinName": "VREF_ADC",
+      "type": "Analog",
+      "comment": "External voltage reference"
+    },
+    {
+      "id": "pin-009",
+      "pinName": "CLK_REF",
+      "type": "Input",
+      "comment": "System reference clock 100MHz"
+    },
+    {
+      "id": "pin-010",
+      "pinName": "RST_N",
+      "type": "Input",
+      "comment": "Active-low reset"
+    },
+    {
+      "id": "pin-011",
+      "pinName": "TCK",
+      "type": "Input",
+      "comment": "JTAG clock"
+    },
+    {
+      "id": "pin-012",
+      "pinName": "TMS",
+      "type": "Input",
+      "comment": "JTAG mode select"
+    },
+    {
+      "id": "pin-013",
+      "pinName": "TDI",
+      "type": "Input",
+      "comment": "JTAG data in"
+    },
+    {
+      "id": "pin-014",
+      "pinName": "TDO",
+      "type": "Output",
+      "comment": "JTAG data out"
+    },
+    {
+      "id": "pin-015",
+      "pinName": "RF_TX0",
+      "type": "RF",
+      "comment": "RF transmit port 0"
+    },
+    {
+      "id": "pin-016",
+      "pinName": "",
+      "type": "Digital",
+      "comment": "Mock empty pinName for issue validation"
+    },
+    {
+      "id": "pin-017",
+      "pinName": "clk_ref",
+      "type": "Input",
+      "comment": "Mock case-insensitive duplicate in individualPins"
+    }
   ],
   "pinGroups": [
-    { "id": "grp-001", "groupName": "DQ", "pinName": "DQ0", "type": "BIDIR", "comment": "DDR data bit 0" },
-    { "id": "grp-002", "groupName": "DQ", "pinName": "DQ1", "type": "BIDIR", "comment": "DDR data bit 1" },
-    { "id": "grp-003", "groupName": "DQ", "pinName": "DQ2", "type": "BIDIR", "comment": "DDR data bit 2" },
-    { "id": "grp-004", "groupName": "DQ", "pinName": "DQ3", "type": "BIDIR", "comment": "DDR data bit 3" },
-    { "id": "grp-005", "groupName": "DQ", "pinName": "DQ4", "type": "BIDIR", "comment": "DDR data bit 4" },
-    { "id": "grp-006", "groupName": "DQ", "pinName": "DQ5", "type": "BIDIR", "comment": "DDR data bit 5" },
-    { "id": "grp-007", "groupName": "DQ", "pinName": "DQ6", "type": "BIDIR", "comment": "DDR data bit 6" },
-    { "id": "grp-008", "groupName": "DQ", "pinName": "DQ7", "type": "BIDIR", "comment": "DDR data bit 7" },
-    { "id": "grp-009", "groupName": "DQ", "pinName": "dq1", "type": "BIDIR", "comment": "Mock case-insensitive duplicate in DQ group" },
-    { "id": "grp-010", "groupName": "ADDR", "pinName": "ADDR0", "type": "Output", "comment": "Address bus bit 0" },
-    { "id": "grp-011", "groupName": "ADDR", "pinName": "ADDR1", "type": "Output", "comment": "Address bus bit 1" },
-    { "id": "grp-012", "groupName": "ADDR", "pinName": "ADDR2", "type": "Output", "comment": "Address bus bit 2" },
-    { "id": "grp-013", "groupName": "ADDR", "pinName": "ADDR3", "type": "Output", "comment": "Address bus bit 3" },
-    { "id": "grp-014", "groupName": "ADDR", "pinName": "DQ0", "type": "Output", "comment": "Same name as DQ group, allowed across different groups" },
-    { "id": "grp-015", "groupName": "CTRL", "pinName": "CS_N", "type": "Output", "comment": "Chip select" },
-    { "id": "grp-016", "groupName": "CTRL", "pinName": "WE_N", "type": "Output", "comment": "Write enable" },
-    { "id": "grp-017", "groupName": "CTRL", "pinName": "OE_N", "type": "Output", "comment": "Output enable" },
-    { "id": "grp-018", "groupName": "CTRL", "pinName": "RST_N", "type": "Input", "comment": "Same name as individualPin, allowed across scopes" }
+    {
+      "id": "grp-001",
+      "groupName": "DQ",
+      "pinName": "DQ0",
+      "type": "BIDIR",
+      "comment": "DDR data bit 0"
+    },
+    {
+      "id": "grp-002",
+      "groupName": "DQ",
+      "pinName": "DQ1",
+      "type": "BIDIR",
+      "comment": "DDR data bit 1"
+    },
+    {
+      "id": "grp-003",
+      "groupName": "DQ",
+      "pinName": "DQ2",
+      "type": "BIDIR",
+      "comment": "DDR data bit 2"
+    },
+    {
+      "id": "grp-004",
+      "groupName": "DQ",
+      "pinName": "DQ3",
+      "type": "BIDIR",
+      "comment": "DDR data bit 3"
+    },
+    {
+      "id": "grp-005",
+      "groupName": "DQ",
+      "pinName": "DQ4",
+      "type": "BIDIR",
+      "comment": "DDR data bit 4"
+    },
+    {
+      "id": "grp-006",
+      "groupName": "DQ",
+      "pinName": "DQ5",
+      "type": "BIDIR",
+      "comment": "DDR data bit 5"
+    },
+    {
+      "id": "grp-007",
+      "groupName": "DQ",
+      "pinName": "DQ6",
+      "type": "BIDIR",
+      "comment": "DDR data bit 6"
+    },
+    {
+      "id": "grp-008",
+      "groupName": "DQ",
+      "pinName": "DQ7",
+      "type": "BIDIR",
+      "comment": "DDR data bit 7"
+    },
+    {
+      "id": "grp-009",
+      "groupName": "DQ",
+      "pinName": "dq1",
+      "type": "BIDIR",
+      "comment": "Mock case-insensitive duplicate in DQ group"
+    },
+    {
+      "id": "grp-010",
+      "groupName": "ADDR",
+      "pinName": "ADDR0",
+      "type": "Output",
+      "comment": "Address bus bit 0"
+    },
+    {
+      "id": "grp-011",
+      "groupName": "ADDR",
+      "pinName": "ADDR1",
+      "type": "Output",
+      "comment": "Address bus bit 1"
+    },
+    {
+      "id": "grp-012",
+      "groupName": "ADDR",
+      "pinName": "ADDR2",
+      "type": "Output",
+      "comment": "Address bus bit 2"
+    },
+    {
+      "id": "grp-013",
+      "groupName": "ADDR",
+      "pinName": "ADDR3",
+      "type": "Output",
+      "comment": "Address bus bit 3"
+    },
+    {
+      "id": "grp-014",
+      "groupName": "ADDR",
+      "pinName": "DQ0",
+      "type": "Output",
+      "comment": "Same name as DQ group, allowed across different groups"
+    },
+    {
+      "id": "grp-015",
+      "groupName": "CTRL",
+      "pinName": "CS_N",
+      "type": "Output",
+      "comment": "Chip select"
+    },
+    {
+      "id": "grp-016",
+      "groupName": "CTRL",
+      "pinName": "WE_N",
+      "type": "Output",
+      "comment": "Write enable"
+    },
+    {
+      "id": "grp-017",
+      "groupName": "CTRL",
+      "pinName": "OE_N",
+      "type": "Output",
+      "comment": "Output enable"
+    },
+    {
+      "id": "grp-018",
+      "groupName": "CTRL",
+      "pinName": "RST_N",
+      "type": "Input",
+      "comment": "Same name as individualPin, allowed across scopes"
+    }
   ]
 }

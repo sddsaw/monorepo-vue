@@ -1,15 +1,8 @@
 import type { Edge, Node } from '@vue-flow/core'
 import type { JobNodeStatus, JobRecord, JobSheetNodeData } from './job-list.types'
 import { MarkerType } from '@vue-flow/core'
+import { validateDefinitionContent } from '@/core/definition-validation'
 import { isObject } from '@/core/table-columns'
-import { readChannelRows, readSiteKeys, validateChannelRows } from '../channel-map/channel-model'
-import { readFlowRows, validateFlowRows } from '../flow-table/flow-model'
-import { readGlobalSpecRows, validateGlobalSpecRows } from '../global-spec/global-spec-model'
-import { readPatternSetRows, validatePatternSetRows } from '../pattern-set/pattern-set-model'
-import { readPinLevelsRows, validatePinLevelsRows } from '../pin-levels/pin-levels-model'
-import { readPinRows, validatePinRows } from '../pin-map/pin-model'
-import { readTestInstanceRows, validateTestInstanceRows } from '../test-instance/test-instance-model'
-import { readTimeSetsRows, validateTimeSetsRows } from '../timesets-basic/timesets-model'
 
 export interface JobNodeSpec {
   id: string
@@ -114,28 +107,7 @@ interface DefinitionSummary {
 }
 
 function countDefinitionIssues(type: string, content: Record<string, unknown>): number | null {
-  switch (type) {
-    case 'pinmap':
-      return validatePinRows(readPinRows(content, []), []).length
-    case 'channelmap': {
-      const rows = readChannelRows(content, [])
-      return validateChannelRows(rows, readSiteKeys(content, rows)).length
-    }
-    case 'flowtable':
-      return validateFlowRows(readFlowRows(content, [])).length
-    case 'testinstance':
-      return validateTestInstanceRows(readTestInstanceRows(content, [])).length
-    case 'pinlevels':
-      return validatePinLevelsRows(readPinLevelsRows(content, [])).length
-    case 'mtstimeset':
-      return validateTimeSetsRows(readTimeSetsRows(content, [])).length
-    case 'patternset':
-      return validatePatternSetRows(readPatternSetRows(content, [])).length
-    case 'globalspec':
-      return validateGlobalSpecRows(readGlobalSpecRows(content, [])).length
-    default:
-      return null
-  }
+  return validateDefinitionContent(type, content)?.length ?? null
 }
 
 export function readDefinitionSummaries(rawJson: unknown): DefinitionSummary[] {

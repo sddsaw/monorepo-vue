@@ -1,4 +1,12 @@
-import type { TPModuleAdapter, TPTreeNode, TPValidationIssue } from './tpModule'
+import type { TPModuleAdapter, TPTreeNode, TPValidationIssue, TPValidationResult } from './tpModule'
+import { validateDefinitionContent } from './definition-validation'
+
+function createDefinitionValidator(type: string): (jsonContent: unknown) => TPValidationResult {
+  return (jsonContent) => {
+    const issues = validateDefinitionContent(type, jsonContent, []) ?? []
+    return { valid: issues.length === 0, errors: issues.map(issue => issue.message), issues }
+  }
+}
 
 /**
  * 测试流适配器 (TestFlow / TestProgram)
@@ -110,6 +118,7 @@ export const pinMapAdapter: TPModuleAdapter = {
 
     return tree
   },
+  validate: createDefinitionValidator('pinmap'),
 }
 
 /**
@@ -127,6 +136,7 @@ export const channelMapAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'channelmap-full-table', label: 'Channel Map', nodeType: 'file', icon: 'ri:table-line', componentKey: 'ChannelTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('channelmap'),
 }
 
 /**
@@ -144,6 +154,7 @@ export const flowTableAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'flowtable-full-table', label: 'Flow', nodeType: 'file', icon: 'ri:table-line', componentKey: 'FlowTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('flowtable'),
 }
 
 /**
@@ -161,6 +172,7 @@ export const testInstanceAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'testinstance-full-table', label: 'Test Instances', nodeType: 'file', icon: 'ri:table-line', componentKey: 'TestInstanceTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('testinstance'),
 }
 
 /**
@@ -178,6 +190,7 @@ export const pinLevelsAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'pinlevels-full-table', label: 'Levels', nodeType: 'file', icon: 'ri:table-line', componentKey: 'PinLevelsTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('pinlevels'),
 }
 
 /**
@@ -195,6 +208,7 @@ export const timeSetsAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'timesets-full-table', label: 'Timing', nodeType: 'file', icon: 'ri:table-line', componentKey: 'TimeSetsTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('mtstimeset'),
 }
 
 /**
@@ -212,6 +226,7 @@ export const patternSetAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'patternset-full-table', label: 'Pattern Sets', nodeType: 'file', icon: 'ri:table-line', componentKey: 'PatternSetTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('patternset'),
 }
 
 /**
@@ -229,6 +244,7 @@ export const globalSpecAdapter: TPModuleAdapter = {
       return []
     return [{ id: 'globalspec-full-table', label: 'Global Specs', nodeType: 'file', icon: 'ri:table-line', componentKey: 'GlobalSpecTable', dataPath: [] }]
   },
+  validate: createDefinitionValidator('globalspec'),
 }
 
 /**

@@ -3,12 +3,11 @@ import type { NodeMouseEvent } from '@vue-flow/core'
 import type { BusinessRuntimeContext } from '../../../config/business/types'
 import type { JobListSelection } from './job-list.types'
 import type { TPTreeNode } from '@/core/tpModule'
-import { SvgIcon } from '@sa/components'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
-import { VueFlow } from '@vue-flow/core'
-import { NButton, NSelect, NTag } from 'naive-ui'
-import { computed } from 'vue'
+import { useVueFlow, VueFlow } from '@vue-flow/core'
+import { NSelect, NTag } from 'naive-ui'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { isObject } from '@/core/table-columns'
 import { useTpStore } from '@/store/modules/tp'
 import { buildJobGraph, JOB_NODE_SPECS, readJobs, resolveActiveJob } from './job-list-model'
@@ -30,6 +29,51 @@ const props = defineProps<{
 }>()
 
 const store = useTpStore()
+const { fitView } = useVueFlow()
+const flowContainerRef = ref<HTMLElement | null>(null)
+const isPaneReady = ref(false)
+let resizeObserver: ResizeObserver | null = null
+let fitRafId: number | null = null
+
+function scheduleFitView() {
+  if (!isPaneReady.value)
+    return
+  if (fitRafId !== null)
+    cancelAnimationFrame(fitRafId)
+  fitRafId = requestAnimationFrame(() => {
+    fitRafId = null
+    const el = flowContainerRef.value
+    if (!el || el.clientWidth <= 0 || el.clientHeight <= 0)
+      return
+    void fitView({ duration: 0 })
+  })
+}
+
+function handlePaneReady() {
+  isPaneReady.value = true
+  scheduleFitView()
+}
+
+onMounted(() => {
+  if (!flowContainerRef.value)
+    return
+  resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0]
+    if (!entry || entry.contentRect.width <= 0 || entry.contentRect.height <= 0)
+      return
+    scheduleFitView()
+  })
+  resizeObserver.observe(flowContainerRef.value)
+})
+
+onBeforeUnmount(() => {
+  if (fitRafId !== null) {
+    cancelAnimationFrame(fitRafId)
+    fitRafId = null
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 
 const source = computed(() => {
   void props.revision
@@ -118,15 +162,6 @@ function handleNodeClick({ node }: NodeMouseEvent) {
   props.setSelection?.({ kind: 'job-node', entityId: node.id })
 }
 
-function handleNodeDoubleClick({ node }: NodeMouseEvent) {
-  const defPath = (node.data as { resolvedDefPath?: string } | undefined)?.resolvedDefPath
-  if (defPath) {
-    openDefinitionFile(defPath)
-    return
-  }
-  window.$message?.info('该节点尚未关联文件，请点击右上角 ⇄ 选择文件')
-}
-
 function handlePaneClick() {
   if (props.selection)
     props.setSelection?.(null)
@@ -155,32 +190,21 @@ function handlePaneClick() {
           placeholder="暂无 Job"
           @update:value="switchActiveJob"
         />
-        <NButton
-          v-if="selection"
-          size="small"
-          quaternary
-          @click="setSelection?.(null)"
-        >
-          <template #icon>
-            <SvgIcon icon="ri:close-line" />
-          </template>
-          取消选中
-        </NButton>
       </div>
     </div>
 
-    <div class="relative min-h-0 flex-1">
+    <div ref="flowContainerRef" class="relative min-h-0 flex-1">
       <VueFlow
         :nodes="graph.nodes"
         :edges="graph.edges"
         :nodes-draggable="true"
         :nodes-connectable="false"
         :fit-view-on-init="true"
-        :min-zoom="0.35"
+        :min-zoom="0.15"
         :max-zoom="1.8"
         class="h-full w-full"
+        @pane-ready="handlePaneReady"
         @node-click="handleNodeClick"
-        @node-double-click="handleNodeDoubleClick"
         @pane-click="handlePaneClick"
       >
         <Background :gap="18" :size="1.2" pattern-color="rgba(148, 163, 184, 0.25)" />

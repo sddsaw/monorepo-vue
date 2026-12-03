@@ -8,57 +8,56 @@ import { useTpStore } from '@/store/modules/tp'
 export function getToolbarGroups(): ToolbarGroup[] {
   const tpStore = useTpStore()
 
-  return [
-    // 1. 工程文件组
-    {
-      key: 'project',
-      items: [
-        {
-          key: 'import',
-          icon: 'ri:download-line',
-          tooltip: $t('workbench.toolbar.importTp'),
-        },
-        {
-          key: 'open',
-          icon: 'ri:folder-open-line',
-          tooltip: $t('workbench.toolbar.openProject'),
-          onClick: () => tpStore.chooseAndOpenFile(),
-        },
-        {
-          key: 'save',
-          icon: 'ri:save-line',
-          tooltip: tpStore.isDirty
-            ? $t('workbench.toolbar.saveProjectDirty')
-            : $t('workbench.toolbar.saveProject'),
-          class: tpStore.isDirty ? 'text-warning hover:text-warning-400 hover:!bg-warning/15' : undefined,
-          onClick: () => tpStore.saveFile(),
-        },
-      ],
-    },
+  const notifyPlaceholder = (name: string) => {
+    window.$message?.info(`${name} 功能占位，待接入实际业务逻辑`)
+  }
 
-    // 3. 执行与调试控制核心组 (以微卡片胶囊包裹高亮)
+  return [
     {
-      key: 'execution',
-      isCluster: true,
+      key: 'main',
       items: [
         {
-          key: 'run',
-          icon: 'ri:play-circle-line',
-          tooltip: $t('workbench.toolbar.run'),
-          class: 'text-success hover:text-success-400 hover:!bg-success/20 active:!bg-success/30',
-          onClick: () => tpStore.runValidation(),
+          key: 'load',
+          icon: 'ate:toolbar-load',
+          tooltip: 'Load（加载程序，占位）',
+          onClick: () => notifyPlaceholder('Load'),
         },
-      ],
-    },
-    // 4. 分析与 DRC 规则校验组
-    {
-      key: 'analysis',
-      items: [
         {
           key: 'validate',
-          icon: 'ri:file-settings-line',
+          icon: 'lucide:clipboard-check',
           tooltip: $t('workbench.toolbar.drc'),
           onClick: () => tpStore.runValidation(),
+        },
+        {
+          key: 'tdr',
+          icon: 'ate:toolbar-tdr',
+          tooltip: 'TDR',
+          onClick: () => notifyPlaceholder('TDR'),
+        },
+        {
+          key: 'run',
+          icon: 'ate:toolbar-run',
+          tooltip: $t('workbench.toolbar.run'),
+          onClick: () => tpStore.runValidation(),
+        },
+        {
+          key: 'vssodui',
+          icon: 'ate:toolbar-vssodui',
+          tooltip: 'VSSOD UI',
+          onClick: () => notifyPlaceholder('VSSOD UI'),
+        },
+        {
+          key: 'debugger',
+          icon: 'ate:toolbar-debugger',
+          tooltip: $t('workbench.toolbar.debug'),
+          onClick: () => notifyPlaceholder('Debugger'),
+        },
+        {
+          key: 'unload',
+          icon: 'ate:toolbar-unload',
+          tooltip: 'Unload（卸载程序，占位）',
+          class: 'text-error hover:text-error-400 hover:!bg-error/15',
+          onClick: () => notifyPlaceholder('Unload'),
         },
       ],
     },

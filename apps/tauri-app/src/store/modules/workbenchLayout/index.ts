@@ -21,7 +21,7 @@ export const useWorkbenchLayoutStore = defineStore(SetupStoreId.WorkbenchLayout,
   const sidebarVisible = ref<boolean>(true)
 
   /** 底部问题与日志面板是否可见 (Ctrl + J) */
-  const bottomPanelVisible = ref<boolean>(false)
+  const bottomPanelVisible = ref<boolean>(true)
 
   /** 右侧辅助侧边栏/Copilot 面板是否可见 */
   const secondarySidebarVisible = ref<boolean>(true)

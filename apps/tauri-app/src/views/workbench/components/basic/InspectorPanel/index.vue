@@ -101,7 +101,7 @@ function handleTabKeydown(event: KeyboardEvent, index: number) {
   button?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-const sidebarWidth = ref<number>(340)
+const sidebarWidth = ref<number>(350)
 const isMaximized = ref(false)
 
 /** 手动拖拽过程中重置最大化状态 */
@@ -119,7 +119,7 @@ function handleResize() {
       v-model="sidebarWidth"
       direction="col"
       :reverse="true"
-      :min="260"
+      :min="350"
       :max="600"
       title="拖拽调节宽度"
       @resize="handleResize"

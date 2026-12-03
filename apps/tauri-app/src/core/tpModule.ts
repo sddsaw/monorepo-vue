@@ -39,6 +39,10 @@ export interface TPValidationIssue {
   readonly message: string
   /** 异常在工程 JSON 中的位置，用于关联导航节点；不依赖显示名称。 */
   readonly dataPath: readonly (string | number)[]
+  /** 可选的行标识，用于定位并滚动到表格中的具体行。 */
+  readonly rowKey?: string
+  /** 面板展示用的格式化文案（如带文件名前缀）。 */
+  readonly displayMessage?: string
 }
 
 export interface TPValidationResult {

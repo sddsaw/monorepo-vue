@@ -99,11 +99,11 @@ onUnmounted(() => {
       <ExplorerPanel />
 
       <!-- 主编辑区与底部面板区 -->
-      <main class="min-w-0 flex flex-col flex-1 overflow-hidden">
+      <main class="relative min-w-0 flex flex-col flex-1 overflow-hidden">
         <MainContent />
 
         <!-- 底部面板 (支持 Ctrl+J 切换显隐) -->
-        <BottomPanel class="shrink-0" />
+        <BottomPanel />
       </main>
 
       <!-- 右侧检查器辅助面板 (Inspector / Help / Issues) -->

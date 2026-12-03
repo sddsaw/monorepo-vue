@@ -28,5 +28,19 @@ export const ateIcons = {
     'digital-pattern': outline('<path d="M2 9h4V3h5v6h5V3h6M2 21h9v-6h5v6h6"/>'),
     // 直流符号：实线与断线。
     'dc-level': outline('<path d="M3 9h18M3 15h4m3 0h4m3 0h4"/>'),
+    // 快捷工具栏：装载程序（下箭头入托盘）。
+    'toolbar-load': outline('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+    // 快捷工具栏：TDR 时域测量（圆环脉冲）。
+    'toolbar-tdr': outline('<circle cx="12" cy="12" r="9"/><path d="M6.5 12h2.5l1.5-4 3 8 1.5-4h2.5"/>'),
+    // 快捷工具栏：运行（圆环播放）。
+    'toolbar-run': outline('<circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/>'),
+    // 快捷工具栏：VSSOD UI（紫色 VS 丝带标志）。
+    'toolbar-vssodui': {
+      body: '<path fill="#a855f7" d="m17 8.5l-4.75 3.82L17 16zM4.7 18.4L2 16.7v-9l3-1l4.3 3.33L18 2l4 2.5V20l-5 2l-7.66-7.34zM5 14l1.86-1.72L5 10.5z"/>',
+    },
+    // 快捷工具栏：调试器（Bug）。
+    'toolbar-debugger': outline('<path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
+    // 快捷工具栏：卸载/停止（圆环实心方块）。
+    'toolbar-unload': outline('<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="0.5" fill="currentColor"/>'),
   },
 }

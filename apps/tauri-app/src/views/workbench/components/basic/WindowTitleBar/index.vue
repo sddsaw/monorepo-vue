@@ -500,18 +500,18 @@ onUnmounted(() => {
 
     <!-- 第二行：快捷工具栏 -->
     <slot name="toolbar">
-      <div v-if="showToolbar" class="titlebar-tools flex items-center justify-between gap-16px border-t border-[var(--border-color)] bg-[var(--toolbar-bg-color)] px-12px py-2px min-h-ui-32">
+      <div v-if="showToolbar" class="titlebar-tools flex items-center justify-between gap-16px border-t border-[var(--border-color)] bg-[var(--toolbar-bg-color)] px-12px py-4px min-h-ui-36">
         <!-- 工具按钮分组 -->
         <div class="min-w-0 flex flex-1 items-center overflow-x-auto">
           <template v-for="(group, gIndex) in activeToolbarGroups" :key="group.key">
-            <div v-if="gIndex > 0" class="mx-8px h-16px w-1px shrink-0 bg-[var(--border-color)]" />
+            <div v-if="gIndex > 0" class="mx-10px h-18px w-1px shrink-0 bg-[var(--border-color)]" />
 
             <div
               class="flex shrink-0 items-center"
               :class="[
                 group.isCluster
-                  ? 'gap-4px border border-[var(--border-color)] rounded-[var(--theme-radius)] px-4px py-2px'
-                  : 'gap-4px',
+                  ? 'gap-12px border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-container/60 px-6px py-2px'
+                  : 'gap-12px',
               ]"
             >
               <NTooltip v-for="action in group.items" :key="action.key" placement="bottom" trigger="hover">
@@ -520,15 +520,13 @@ onUnmounted(() => {
                     quaternary
                     size="small"
                     :aria-label="action.tooltip"
-                    class="titlebar-icon-button shrink-0 !p-0"
+                    class="shrink-0 !h-30px !min-w-30px !w-30px !p-0"
                     :class="[
                       action.class || 'text-base-text hover:text-base-text hover:!bg-[var(--hover-color)]',
                     ]"
                     @click="action.onClick"
                   >
-                    <template #icon>
-                      <SvgIcon :icon="action.icon" class="text-ui-16" />
-                    </template>
+                    <SvgIcon :icon="action.icon" style="font-size: 22px; width: 22px; height: 22px;" class="block leading-none" />
                   </NButton>
                 </template>
                 <span>{{ action.tooltip }}</span>

@@ -1,5 +1,6 @@
 import type { PreparedProject } from './project-loader'
 import type { TPTreeNode } from './tpModule'
+import { validateProximaProject } from './definition-validation'
 import { projectGroupIcons, projectHardwareIcon } from './project-icons'
 
 export interface ProjectTextFile { path: string, content: string }
@@ -258,6 +259,12 @@ export function prepareProjectBundle(path: string, bundle: ProjectBundle): Prepa
     data,
     tree,
     documents,
-    adapter: { id: 'adapter.proxima-project', name: 'Proxima 工程', match: () => true, buildTree: () => tree },
+    adapter: {
+      id: 'adapter.proxima-project',
+      name: 'Proxima 工程',
+      match: () => true,
+      buildTree: () => tree,
+      validate: validateProximaProject,
+    },
   }
 }

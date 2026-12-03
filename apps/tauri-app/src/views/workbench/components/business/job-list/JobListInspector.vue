@@ -59,6 +59,15 @@ const candidateOptions = computed(() => {
 
 const currentAssignedPath = computed(() => selectedNode.value?.data?.resolvedDefPath ?? null)
 
+const singleCandidateLabel = computed(() => {
+  if (currentAssignedPath.value) {
+    return candidateOptions.value.find(opt => opt.value === currentAssignedPath.value)?.label
+      ?? selectedNode.value?.data?.assignedFile
+      ?? currentAssignedPath.value
+  }
+  return candidateOptions.value[0]?.label ?? ''
+})
+
 const statusMeta = computed(() => {
   const status = selectedNode.value?.data?.status
   const issueCount = selectedNode.value?.data?.issueCount ?? 0
@@ -145,13 +154,13 @@ function backToOverview() {
           </template>
           概览
         </NButton>
-        <div class="min-w-0">
-          <div class="truncate text-base-text font-600 text-ui-13">
+        <div class="min-w-0 flex flex-wrap items-baseline gap-x-6px gap-y-2px">
+          <span class="truncate text-base-text font-600 text-ui-13">
             {{ selectedNode.data.title }}
-          </div>
-          <div class="text-[var(--text-muted)] text-ui-11">
+          </span>
+          <span class="truncate text-[var(--text-muted)] text-ui-11">
             {{ activeJob?.jobName || 'Active Job' }}
-          </div>
+          </span>
         </div>
       </div>
       <NTag v-if="selectedNode.data.optional" size="tiny" :bordered="false">
@@ -181,6 +190,7 @@ function backToOverview() {
       <div v-if="nodeSpec?.field" class="flex flex-col gap-4px">
         <label class="text-[var(--text-muted)] font-500 text-ui-12">关联 Sheet 文件</label>
         <NSelect
+          v-if="candidateOptions.length > 1"
           clearable
           filterable
           size="small"
@@ -190,6 +200,30 @@ function backToOverview() {
           placeholder="选择或清空关联文件"
           @update:value="updateAssignedFile"
         />
+        <div
+          v-else-if="candidateOptions.length === 1 || currentAssignedPath"
+          class="flex items-center justify-between gap-8px border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-container px-10px py-6px text-ui-12"
+        >
+          <span class="truncate text-base-text font-mono" :title="singleCandidateLabel">
+            {{ singleCandidateLabel }}
+          </span>
+          <NButton
+            v-if="canEdit && !currentAssignedPath && candidateOptions.length === 1"
+            size="tiny"
+            type="primary"
+            secondary
+            class="shrink-0"
+            @click="updateAssignedFile(candidateOptions[0].value)"
+          >
+            关联
+          </NButton>
+        </div>
+        <div
+          v-else
+          class="border border-[var(--border-color)] rounded-[var(--theme-radius)] bg-container px-10px py-6px text-[var(--text-muted)] text-ui-12"
+        >
+          暂无可关联文件
+        </div>
       </div>
       <NButton
         v-if="selectedNode.data.resolvedDefPath"
